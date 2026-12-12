@@ -1,0 +1,61 @@
+import type { ExpoConfig } from 'expo/config';
+
+// iOS の Google ログイン用 URL スキーム（iOS クライアント ID を逆にしたもの）
+// 例: com.googleusercontent.apps.1234567890-abcdef
+const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
+const iosUrlScheme = iosClientId ? iosClientId.split('.').reverse().join('.') : 'com.googleusercontent.apps.placeholder';
+
+const config: ExpoConfig = {
+  name: 'TIME LOG',
+  slug: 'timelog',
+  scheme: 'timelog',
+  version: '1.0.0',
+  orientation: 'portrait',
+  icon: './assets/icon.png',
+  userInterfaceStyle: 'light',
+  ios: {
+    supportsTablet: true,
+    bundleIdentifier: 'me.hirooka.timelog',
+    infoPlist: {
+      NSLocationWhenInUseUsageDescription: 'START を押した時の場所を、町名・丁目まで記録するために使います。',
+    },
+  },
+  android: {
+    package: 'me.hirooka.timelog',
+    adaptiveIcon: {
+      backgroundColor: '#ffffff',
+      foregroundImage: './assets/android-icon-foreground.png',
+      backgroundImage: './assets/android-icon-background.png',
+      monochromeImage: './assets/android-icon-monochrome.png',
+    },
+    // 町名までなので粗い位置だけ
+    permissions: ['ACCESS_COARSE_LOCATION'],
+    blockedPermissions: ['android.permission.ACCESS_FINE_LOCATION'],
+    predictiveBackGestureEnabled: false,
+  },
+  web: {
+    favicon: './assets/favicon.png',
+    output: 'single',
+    name: 'TIME LOG',
+    shortName: 'TIME LOG',
+    themeColor: '#ffffff',
+    backgroundColor: '#ffffff',
+  },
+  plugins: [
+    'expo-router',
+    'expo-web-browser',
+    'expo-font',
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission: 'START を押した時の場所を、町名・丁目まで記録するために使います。',
+        isIosBackgroundLocationEnabled: false,
+        isAndroidBackgroundLocationEnabled: false,
+      },
+    ],
+    ['@react-native-google-signin/google-signin', { iosUrlScheme }],
+  ],
+  experiments: { typedRoutes: false },
+};
+
+export default config;
