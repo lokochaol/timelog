@@ -5,6 +5,9 @@ import type { ExpoConfig } from 'expo/config';
 const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
 const iosUrlScheme = iosClientId ? iosClientId.split('.').reverse().join('.') : 'com.googleusercontent.apps.placeholder';
 
+// EAS のプロジェクト ID（npx eas-cli init で表示されたものを入れる）
+const easProjectId = '';
+
 const config: ExpoConfig = {
   name: 'TIME LOG',
   slug: 'timelog',
@@ -16,6 +19,8 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'me.hirooka.timelog',
+    // 独自の暗号は使っていない（App Store 提出時の輸出コンプライアンス質問を省く）
+    config: { usesNonExemptEncryption: false },
     infoPlist: {
       NSLocationWhenInUseUsageDescription: 'START を押した時の場所を、町名・丁目まで記録するために使います。',
     },
@@ -56,6 +61,7 @@ const config: ExpoConfig = {
     ['@react-native-google-signin/google-signin', { iosUrlScheme }],
   ],
   experiments: { typedRoutes: false },
+  ...(easProjectId ? { extra: { eas: { projectId: easProjectId } } } : {}),
 };
 
 export default config;
