@@ -17,7 +17,7 @@ export function CalendarSetup() {
   const [signedIn, setSignedIn] = useState(false);
 
   const refresh = useCallback(async () => {
-    const token = await getToken();
+    const token = await getToken().catch(() => null);
     setSignedIn(!!token);
     if (!token) return setCalendars(null);
     try {

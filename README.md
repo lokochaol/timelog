@@ -43,12 +43,20 @@ npx expo run:android   # Android Studio
 4. `.env`（と Vercel の環境変数）に ID を入れる
 
 メモ:
-- テストモードのままだと、ネイティブのログインは7日ほどで切れることがある。自分だけで使うなら「本番環境に公開」しても良い（未確認アプリの警告は出るが使える）
-- Web 版はブラウザだけで完結させているので、ログインは約1時間で切れる。切れても記録は「送信待ち」に残り、設定からログインし直すと送られる
+- テストモードのままだと、更新用トークンが7日で切れる（Web もアプリも週1回ログインし直しになる）。自分だけで使うなら「本番環境に公開」しても良い（未確認アプリの警告は出るが使える）
+- Web 版は Vercel のサーバー処理（`api/auth/*` → `server/google.ts`）で一時コードをトークンに換える。更新用トークンは JavaScript から読めない Cookie（HttpOnly・Secure・SameSite=Strict）に入り、アクセストークンが切れてもサーバーで取り直すのでログインは続く。クライアント シークレットはサーバーの環境変数だけに置き、ページには出さない
 
 ## 公開（Web）
 
-Vercel にこのリポジトリをつなぐ（`vercel.json` 設定済み）。環境変数 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` を入れる。
+Vercel にこのリポジトリをつなぐ（`vercel.json` 設定済み）。環境変数を2つ入れる:
+
+| 名前 | 値 | 種類 |
+|---|---|---|
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Web クライアント ID（ページに埋め込まれる公開値） | Plain |
+| `GOOGLE_CLIENT_SECRET` | Web クライアントのシークレット（サーバーだけで使う） | **Sensitive** |
+
+`GOOGLE_CLIENT_SECRET` に `EXPO_PUBLIC_` を付けないこと（付けるとページに埋め込まれて公開される）。
+ログインのサーバー処理は `npm run web` では動かないので、手元で試す時は `npx vercel dev` を使う。
 スマホのホーム画面に追加すれば Web 版もアプリのように使える（位置情報も使える）。
 
 ## 構成
@@ -61,6 +69,8 @@ src/lib/        記録・同期・カレンダー API・ログイン・位置
   place.ts      国土地理院の逆ジオコーダ → 町名・丁目
   muni.json     市区町村コード表（scripts/build-muni.mjs で生成）
 src/ui/         共通の部品とテーマ
+api/auth/       Vercel Functions（Web 版ログイン: exchange / token / logout）
+server/         そのサーバー処理の中身（テストあり）
 tests/          node:test のテスト
 ```
 
