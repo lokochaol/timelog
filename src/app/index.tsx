@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { getSyncStatus, start, stop, subscribeSync, undoStop } from '../lib/engine';
-import { clock, dayKey, dur, hm, total } from '../lib/format';
+import { clock, dayKey, dur, hm, total, uses24h } from '../lib/format';
+import { S } from '../lib/strings';
 import { updateRunning, useAppState } from '../lib/store';
 import { SHORT_MS, type Entry } from '../lib/types';
 import { Page } from '../ui/Page';
@@ -15,6 +16,7 @@ export default function Timer() {
   const entries = useAppState((s) => s.entries);
   const settings = useAppState((s) => s.settings);
   const sync = useSyncExternalStore(subscribeSync, getSyncStatus, getSyncStatus);
+  const t = S();
   const [name, setName] = useState('');
   const [done, setDone] = useState<Done | null>(null);
   const now = useNow(!!running || !!done);
@@ -43,27 +45,27 @@ export default function Timer() {
   const doneEntry = done && entries.find((e) => e.id === done.entry.id);
   const doneText = (() => {
     if (!done || !doneEntry) return null;
-    const what = `${doneEntry.name || '（名前なし）'} ${total(doneEntry.end - doneEntry.start)}`;
-    if (settings.skipShort && doneEntry.end - doneEntry.start < SHORT_MS) return `${what} を記録しました（5分未満なので書き出しません）`;
-    if (doneEntry.sync === 'synced') return `✓ ${what} を「${settings.calendarName ?? 'カレンダー'}」に書き出しました`;
-    if (!settings.calendarId || sync.needsLogin) return `${what} を記録しました。Google にログインすると書き出します`;
-    if (!sync.online || !done.online) return `${what} を記録しました。接続したら書き出します`;
-    return `${what} を書き出しています…`;
+    const what = `${doneEntry.name || t.untitled} ${total(doneEntry.end - doneEntry.start)}`;
+    if (settings.skipShort && doneEntry.end - doneEntry.start < SHORT_MS) return t.recordedShort(what);
+    if (doneEntry.sync === 'synced') return t.exportedTo(what, settings.calendarName ?? t.calendar);
+    if (!settings.calendarId || sync.needsLogin) return t.recordedNeedsLogin(what);
+    if (!sync.online || !done.online) return t.recordedOffline(what);
+    return t.exporting(what);
   })();
 
   return (
     <Page>
       <Bar />
-      <Label>やること</Label>
+      <Label>{t.task}</Label>
       <TextInput
         value={name}
         onChangeText={setName}
-        placeholder="何をする？"
+        placeholder={t.taskPlaceholder}
         placeholderTextColor={C.ph}
         style={st.field}
         returnKeyType="go"
         onSubmitEditing={onStart}
-        accessibilityLabel="やること"
+        accessibilityLabel={t.task}
       />
       {recent.length > 0 && (
         <View style={st.chips}>
@@ -79,7 +81,7 @@ export default function Timer() {
       </Btn>
       {doneText && (
         <View style={{ marginTop: 12 }}>
-          <Toast action="取消" onAction={() => (undoStop(done!.entry.id), setDone(null))}>
+          <Toast action={t.undo} onAction={() => (undoStop(done!.entry.id), setDone(null))}>
             {doneText}
           </Toast>
         </View>
@@ -90,13 +92,13 @@ export default function Timer() {
         {today.length > 0 && <M style={st.muted}>{total(todayTotal)}</M>}
       </View>
       {today.length === 0 ? (
-        <T style={[st.muted, { marginTop: 8 }]}>まだありません</T>
+        <T style={[st.muted, { marginTop: 8 }]}>{t.none}</T>
       ) : (
         today.map((e) => (
           <View key={e.id} style={st.tr}>
-            <M style={st.num}>{hm(e.start)}</M>
+            <M style={[st.num, !uses24h() && st.num12]}>{hm(e.start)}</M>
             <T style={st.cellName} numberOfLines={1}>
-              {e.name || '（名前なし）'}
+              {e.name || t.untitled}
             </T>
             <M style={st.num}>{dur(e.end - e.start)}</M>
           </View>
@@ -109,6 +111,7 @@ export default function Timer() {
 function Recording({ onStopped }: { onStopped: (r: { entry: Entry; online: boolean }) => void }) {
   const r = useAppState((s) => s.running)!;
   const calendarName = useAppState((s) => s.settings.calendarName);
+  const t = S();
   const now = useNow();
   const [renaming, setRenaming] = useState(false);
   const [memo, setMemo] = useState(r.memo);
@@ -127,15 +130,15 @@ function Recording({ onStopped }: { onStopped: (r: { entry: Entry; online: boole
   };
 
   const place =
-    r.placeStatus === 'loading' ? '取得中…' : r.placeStatus === 'failed' ? '取れませんでした' : r.placeStatus === 'off' ? '記録しない' : r.place ?? '—';
+    r.placeStatus === 'loading' ? t.placeLoading : r.placeStatus === 'failed' ? t.placeFailed : r.placeStatus === 'off' ? t.placeOff : r.place ?? '—';
 
   return (
     <Page
       footer={
         <>
-          <Btn onPress={onStop}>STOP してカレンダーに書き出す</Btn>
+          <Btn onPress={onStop}>{t.stopAndExport}</Btn>
           <Btn ghost onPress={() => setRenaming((v) => !v)} style={{ marginTop: 8 }}>
-            {renaming ? '名前を決定' : '名前を変える'}
+            {renaming ? t.renameDone : t.rename}
           </Btn>
         </>
       }
@@ -152,12 +155,12 @@ function Recording({ onStopped }: { onStopped: (r: { entry: Entry; online: boole
           autoFocus
           onSubmitEditing={() => setRenaming(false)}
           style={[st.field, { marginTop: 4 }]}
-          accessibilityLabel="やること"
+          accessibilityLabel={t.task}
         />
       ) : (
-        <B style={st.recName}>{r.name || '（名前なし）'}</B>
+        <B style={st.recName}>{r.name || t.untitled}</B>
       )}
-      <MB style={st.big} accessibilityLabel="経過時間">
+      <MB style={st.big} accessibilityLabel={t.elapsed}>
         {clock(now - r.start)}
       </MB>
       <View style={st.kv}>
@@ -169,19 +172,19 @@ function Recording({ onStopped }: { onStopped: (r: { entry: Entry; online: boole
         </KV>
         <KV k="CALENDAR">
           <T>
-            {calendarName ?? '未設定'} <T style={st.small}>（設定のデフォルト）</T>
+            {calendarName ?? t.notSet} <T style={st.small}>{t.settingsDefault}</T>
           </T>
         </KV>
       </View>
-      <Label style={{ marginTop: 20, marginBottom: 6 }}>メモ</Label>
+      <Label style={{ marginTop: 20, marginBottom: 6 }}>{t.memo}</Label>
       <TextInput
         value={memo}
         onChangeText={onMemo}
         multiline
-        placeholder="予定の説明欄に入ります"
+        placeholder={t.memoPlaceholder}
         placeholderTextColor={C.ph}
         style={st.memo}
-        accessibilityLabel="メモ"
+        accessibilityLabel={t.memo}
       />
     </Page>
   );
@@ -201,6 +204,7 @@ const st = StyleSheet.create({
   muted: { color: C.muted, fontSize: 12 },
   tr: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.rule, alignItems: 'baseline' },
   num: { fontSize: 13, fontVariant: ['tabular-nums'] },
+  num12: { minWidth: 66 }, // 1:00 PM と 11:00 AM で名前の位置をそろえる
   cellName: { flex: 1, fontSize: 13 },
   rec: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   recText: { fontSize: 12, letterSpacing: 1.2 },

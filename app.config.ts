@@ -17,13 +17,17 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
+  locales: { ja: './locales/ja.json', en: './locales/en.json' },
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'me.hirooka.timelog',
     // 独自の暗号は使っていない（App Store 提出時の輸出コンプライアンス質問を省く）
     config: { usesNonExemptEncryption: false },
     infoPlist: {
-      NSLocationWhenInUseUsageDescription: 'START を押した時の場所を、町名・丁目まで記録するために使います。',
+      // 端末の言語が日本語なら locales/ja.json の文言、それ以外は英語
+      CFBundleAllowMixedLocalizations: true,
+      CFBundleLocalizations: ['en', 'ja'],
+      NSLocationWhenInUseUsageDescription: 'Used to record where you tapped START, down to the neighborhood.',
     },
   },
   android: {
@@ -54,7 +58,7 @@ const config: ExpoConfig = {
     [
       'expo-location',
       {
-        locationWhenInUsePermission: 'START を押した時の場所を、町名・丁目まで記録するために使います。',
+        locationWhenInUsePermission: 'Used to record where you tapped START, down to the neighborhood.',
         isIosBackgroundLocationEnabled: false,
         isAndroidBackgroundLocationEnabled: false,
       },

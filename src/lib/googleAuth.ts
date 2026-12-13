@@ -2,6 +2,7 @@
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import { Platform } from 'react-native';
 import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID, SCOPES, googleConfigured } from './config';
+import { S } from './strings';
 
 let configured = false;
 function ensure() {
@@ -21,7 +22,7 @@ export function prepareSignIn(): void {
 /** ログインする（ボタンから呼ぶ）。成功したらメールアドレス */
 export async function signIn(): Promise<string | null> {
   ensure();
-  if (!configured) throw new Error('Google のクライアント ID が未設定です');
+  if (!configured) throw new Error(S().errNoClientId);
   if (Platform.OS === 'android') await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
   try {
     const res = await GoogleSignin.signIn();
