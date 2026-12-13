@@ -7,7 +7,8 @@ import { Page } from '../ui/Page';
 import { Bar, Btn, Label, T, Toggle } from '../ui/ui';
 import { C } from '../ui/theme';
 
-const PRIVACY_URL = 'https://timelog-henna.vercel.app/privacy';
+const SITE = 'https://timelog-henna.vercel.app';
+const st = { link: { color: C.muted, fontSize: 12, textDecorationLine: 'underline' as const } };
 
 export default function Settings() {
   const s = useAppState((st) => st.settings);
@@ -46,13 +47,14 @@ export default function Settings() {
       <Btn ghost onPress={() => updateSettings({ setupDone: false })} style={{ marginTop: 24 }}>
         初回設定をやり直す
       </Btn>
-      <T
-        accessibilityRole="link"
-        onPress={() => Linking.openURL(PRIVACY_URL)}
-        style={{ color: C.muted, fontSize: 12, marginTop: 28, textDecorationLine: 'underline' }}
-      >
-        プライバシーポリシー
-      </T>
+      <View style={{ flexDirection: 'row', gap: 20, marginTop: 28 }}>
+        <T accessibilityRole="link" onPress={() => Linking.openURL(`${SITE}/about`)} style={st.link}>
+          このアプリについて
+        </T>
+        <T accessibilityRole="link" onPress={() => Linking.openURL(`${SITE}/privacy`)} style={st.link}>
+          プライバシーポリシー
+        </T>
+      </View>
     </Page>
   );
 }
