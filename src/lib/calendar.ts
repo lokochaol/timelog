@@ -35,6 +35,49 @@ export async function listCalendars(token: string): Promise<CalendarItem[]> {
   return (j.items ?? []).map(({ id, summary, primary, timeZone }) => ({ id, summary, primary, timeZone }));
 }
 
+/** 書き出し先のデフォルトとして作るカレンダーの名前 */
+export const APP_CALENDAR = 'TIME LOG.';
+
+/** 権限が足りない（古いログインのまま）。ログインし直すと直る */
+export class ScopeError extends Error {}
+
+/** 一覧の中から「TIME LOG.」カレンダーを探す */
+export function findAppCalendar(list: CalendarItem[]): CalendarItem | null {
+  return list.find((c) => !c.primary && c.summary === APP_CALENDAR) ?? null;
+}
+
+/** 「TIME LOG.」カレンダーを作る。作ったカレンダーは Google カレンダーの一覧にも自動で入る */
+export async function createAppCalendar(token: string): Promise<CalendarItem> {
+  let timeZone: string | undefined;
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    timeZone = undefined;
+  }
+  const res = await call(token, 'POST', '/calendars', {
+    summary: APP_CALENDAR,
+    description: 'TIME LOG. — https://timelog-henna.vercel.app/about',
+    ...(timeZone ? { timeZone } : {}),
+  });
+  if (res.status === 403) {
+    const text = await res.text().catch(() => '');
+    if (/scope|insufficient/i.test(text)) throw new ScopeError('insufficient scope');
+    throw new Error(`403 ${text.slice(0, 200)}`);
+  }
+  if (!res.ok) await fail(res);
+  const j = (await res.json()) as CalendarItem;
+  return { id: j.id, summary: j.summary, timeZone: j.timeZone };
+}
+
+// 同時に2つ作らないよう、作っている間は同じ結果を返す
+let inflight: Promise<CalendarItem> | null = null;
+export function createAppCalendarOnce(token: string): Promise<CalendarItem> {
+  inflight ??= createAppCalendar(token).finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+
 export function calendarApi(token: string): CalendarApi {
   const enc = encodeURIComponent;
   return {

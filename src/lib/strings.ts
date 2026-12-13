@@ -61,7 +61,7 @@ const ja = {
   later: 'あとで設定する',
   allowPlace: '位置情報を許可する',
   noPlace: '使わない（あとで設定から変更可）',
-  setupCalendarLead: 'STOP した記録を書き出すカレンダーを1つ選びます。あとから設定で変えられます。',
+  setupCalendarLead: 'ログインすると、Google カレンダーに「TIME LOG.」カレンダーを作って、STOP した記録をそこに書き出します。ほかのカレンダーにも変えられます。',
   setupPlaceLead:
     'START を押した時に1回だけ現在地を取り、町名・丁目まで記録します。番地や座標は残しません。常時の追跡はしないので電池はほぼ減りません。',
   whenKey: '取る時',
@@ -72,6 +72,9 @@ const ja = {
   whereVal: '予定の「場所」欄',
   // ACCOUNT
   primary: 'メイン',
+  appCalendarNew: '新しく作る',
+  appCalendarCreating: '作成中…',
+  errNeedRelogin: '「TIME LOG.」カレンダーを作るには、いったんログアウトしてログインし直してください。',
   primaryOf: (name: string) => `メイン（${name}）`,
   noClientId: 'Google のクライアント ID が未設定です。README の手順で .env に設定すると、ここからログインできます。',
   loading: '読み込み中…',
@@ -142,7 +145,7 @@ const en: Strings = {
   later: 'Set up later',
   allowPlace: 'Allow location',
   noPlace: "Don't use (change later in Settings)",
-  setupCalendarLead: 'Choose the calendar that stopped records are written to. You can change it later in Settings.',
+  setupCalendarLead: 'When you sign in, a “TIME LOG.” calendar is created in your Google Calendar and stopped records go there. You can pick another calendar instead.',
   setupPlaceLead:
     'When you tap START, your location is read once and recorded down to the neighborhood. No street address or coordinates are kept. Nothing is tracked in the background, so battery use is minimal.',
   whenKey: 'When',
@@ -152,6 +155,9 @@ const en: Strings = {
   whereKey: 'Saved to',
   whereVal: 'The event’s “Location” field',
   primary: 'Primary',
+  appCalendarNew: 'Create',
+  appCalendarCreating: 'Creating…',
+  errNeedRelogin: 'To create the “TIME LOG.” calendar, sign out and sign in again.',
   primaryOf: (name) => `Primary (${name})`,
   noClientId: 'Google client ID is not set. Set it in .env as described in the README to sign in here.',
   loading: 'Loading…',

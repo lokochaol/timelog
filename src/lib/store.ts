@@ -70,6 +70,15 @@ export function updateSettings(patch: Partial<Settings>): void {
   setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
 }
 
+/** 書き出し先が消えた時など、まだ送っていない記録の書き出し先を付け替える */
+export function retarget(from: string, to: string): void {
+  setState((s) => ({
+    ...s,
+    // 消えたカレンダーの予定はもう無いので、書き出していない扱いにする
+    entries: s.entries.map((e) => (e.calendarId === from && !e.deleted ? { ...e, calendarId: to, exported: false, rev: e.rev + 1 } : e)),
+  }));
+}
+
 export function updateRunning(patch: Partial<Running>): void {
   setState((s) => (s.running ? { ...s, running: { ...s.running, ...patch } } : s));
 }

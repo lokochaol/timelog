@@ -101,10 +101,11 @@
   </table>
 
   <h2>03 Google アカウントで使うもの</h2>
-  <p>TIME LOG. は、記録を<strong>あなた自身の Google カレンダー</strong>に書き出すためだけに Google アカウントを使います。お願いする権限は次の2つです。</p>
+  <p>TIME LOG. は、記録を<strong>あなた自身の Google カレンダー</strong>に書き出すためだけに Google アカウントを使います。お願いする権限は次の3つです。</p>
   <table>
     <tr><th>権限</th><td>使い道</td></tr>
     <tr><th><code>calendar.calendarlist.readonly</code></th><td>書き込めるカレンダーの一覧を出して、書き出し先を選んでもらうため</td></tr>
+    <tr><th><code>calendar.app.created</code></th><td>書き出し先の「TIME LOG.」カレンダーを作るため（TIME LOG. が作ったカレンダーだけを扱えます）</td></tr>
     <tr><th><code>calendar.events</code></th><td>記録を予定として作り、編集・削除した時にその予定を直す・消すため（TIME LOG. が作った予定だけを扱います）</td></tr>
   </table>
   <p>メールなど、ほかの Google のデータは読みません。記録は端末の中に保存し、開発者のサーバーには保存しません。くわしくは<a href="/privacy">プライバシーポリシー</a>をご覧ください。</p>
@@ -126,7 +127,7 @@
       <li>Works offline: records wait on your device and upload automatically when you're back online.</li>
       <li>Edit or delete a record later and the calendar event follows.</li>
     </ul>
-    <p><strong>Google data.</strong> TIME LOG. requests two scopes: <code>calendar.calendarlist.readonly</code> to let you pick a writable calendar, and <code>calendar.events</code> to create, update and delete the events it creates from your records. It reads no other Google data, and your records are stored on your device, not on our servers. See the <a href="/privacy#en">Privacy Policy</a>.</p>
+    <p><strong>Google data.</strong> TIME LOG. requests three scopes: <code>calendar.app.created</code> to create the “TIME LOG.” calendar it writes to, <code>calendar.calendarlist.readonly</code> to let you pick another writable calendar instead, and <code>calendar.events</code> to create, update and delete the events it creates from your records. It reads no other Google data, and your records are stored on your device, not on our servers. See the <a href="/privacy#en">Privacy Policy</a>.</p>
     <p><strong>Platforms.</strong> Web (<a href="/">open the app</a>), iPhone (in TestFlight testing), Android (coming).</p>
   </section>
 
