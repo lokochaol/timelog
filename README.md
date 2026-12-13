@@ -40,6 +40,15 @@ npx expo run:android   # Android Studio
    - Apple ID でのログイン、証明書づくり、App Store Connect へのアプリ登録は対話で自動
 4. 審査なしで **TestFlight** に届く（処理に10〜30分）。iPhone の TestFlight アプリから入れる
 
+ストアの説明文・カテゴリ・App Review の情報は `store.config.json` にある。App Store Connect に送るには:
+
+```bash
+npx eas-cli@latest metadata:push
+```
+
+App Review の連絡先（メール・電話）はリポジトリに置かず、`.env` の `APPLE_REVIEW_EMAIL` / `APPLE_REVIEW_PHONE` から `store.config.js` が足す。無ければ審査情報は送らない（App Store Connect の画面で入れたものが残る）。
+プライバシーポリシーは `public/privacy.html`（公開先の `/privacy`）。
+
 `eas.json` の `preview` は TestFlight を使わない配布（端末を `npx eas-cli@latest device:create` で登録してから）。
 
 ## Google カレンダーの設定（初回だけ）
