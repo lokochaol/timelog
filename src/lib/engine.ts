@@ -129,7 +129,12 @@ async function syncOnce() {
     // カレンダーに一度も入っていない記録の削除・5分未満は、通信せずにここで片付ける
     const local = localResults(getState().entries, getState().settings);
     if (local.length) setState((s) => ({ ...s, entries: applyResults(s.entries, local) }));
-    const token = await getToken();
+    let token: string | null;
+    try {
+      token = await getToken();
+    } catch {
+      return setStatus({ online: false }); // トークンを取り直せない（オフライン）。つながったらやり直す
+    }
     if (!token) return setStatus({ needsLogin: getState().entries.some(needsSync) });
     let results: SyncResult[] = [];
     try {
