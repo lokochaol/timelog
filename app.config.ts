@@ -9,7 +9,7 @@ const iosUrlScheme = iosClientId ? iosClientId.split('.').reverse().join('.') : 
 const easProjectId = 'b42837c4-d59e-4b28-bcb0-cb4cfcba9b6b';
 
 const config: ExpoConfig = {
-  name: 'TIME LOG',
+  name: 'TIME LOG.',
   slug: 'timelog',
   owner: 'lokochaol',
   scheme: 'timelog',
@@ -42,8 +42,8 @@ const config: ExpoConfig = {
   web: {
     favicon: './assets/favicon.png',
     output: 'single',
-    name: 'TIME LOG',
-    shortName: 'TIME LOG',
+    name: 'TIME LOG.',
+    shortName: 'TIME LOG.',
     themeColor: '#ffffff',
     backgroundColor: '#ffffff',
   },
