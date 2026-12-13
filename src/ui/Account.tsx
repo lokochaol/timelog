@@ -46,7 +46,8 @@ export function CalendarSetup() {
     [pick],
   );
 
-  const refresh = useCallback(async () => {
+  /** afterSignIn: ログインした直後。「TIME LOG.」カレンダーが無ければ作って、書き出し先にする */
+  const refresh = useCallback(async (afterSignIn = false) => {
     const token = await getToken().catch(() => null);
     setSignedIn(!!token);
     if (!token) return setCalendars(null);
@@ -60,7 +61,11 @@ export function CalendarSetup() {
     }
     const { calendarId, calendarName } = getState().settings;
     const app = findAppCalendar(list);
-    if (!calendarId) {
+    if (afterSignIn && !app) {
+      // ログインした時に「TIME LOG.」カレンダーが無ければ作る（前に別のカレンダーを選んでいても）
+      const gone = calendarName === APP_CALENDAR && !!calendarId && !list.some((c) => c.id === calendarId);
+      await create(token, gone ? calendarId! : undefined);
+    } else if (!calendarId) {
       // 初めて: 「TIME LOG.」カレンダーをデフォルトにする（無ければ作る）
       if (app) pick(app);
       else await create(token);
@@ -83,7 +88,7 @@ export function CalendarSetup() {
       const email = await signIn();
       if (email) {
         setAccount(email);
-        await refresh();
+        await refresh(true);
         void syncNow();
       }
     } catch (e) {
