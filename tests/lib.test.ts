@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { eventIdFor } from '../src/lib/eventId';
-import { clock, dur, total, withTime, dayKey } from '../src/lib/format';
+import { clock, dur, total, withTime, dayKey, dayLabel, hm, setFormat } from '../src/lib/format';
 import { placeFromGsi, roughen } from '../src/lib/place';
 import { pickLang, setLang, stringsFor } from '../src/lib/strings';
 import { eventBody, syncEntries, applyResults, localResults, AuthError, type CalendarApi, type EventBody } from '../src/lib/sync';
@@ -135,4 +135,33 @@ test('strings: 英語と日本語で同じ項目がそろっている', () => {
   const en = stringsFor('en');
   assert.deepEqual(Object.keys(en).sort(), Object.keys(ja).sort());
   for (const [k, v] of Object.entries(en)) assert.equal(typeof v, typeof ja[k as keyof typeof ja], k);
+});
+
+test('日付・時刻の書き方は地域と時計の設定に合わせる', () => {
+  const t = new Date(2026, 11, 4, 14, 2).getTime(); // 12/4 FRI 14:02
+  const midnight = new Date(2026, 11, 4, 0, 5).getTime();
+  const noon = new Date(2026, 11, 4, 12, 5).getTime();
+  try {
+    setFormat({ dayFirst: false, h24: true });
+    assert.equal(dayLabel(t), '12.04 FRI');
+    assert.equal(hm(t), '14:02');
+
+    setFormat({ dayFirst: true, h24: false });
+    assert.equal(dayLabel(t), '04.12 FRI');
+    assert.equal(hm(t), '2:02 PM');
+    assert.equal(hm(midnight), '12:05 AM');
+    assert.equal(hm(noon), '12:05 PM');
+
+    // 12時間表示でも 24時間の書き方でも読める
+    const at = (h: number, m: number) => new Date(2026, 11, 4, h, m).getTime();
+    assert.equal(withTime(t, '2:02 PM'), at(14, 2));
+    assert.equal(withTime(t, '2:02pm'), at(14, 2));
+    assert.equal(withTime(t, '12:05 AM'), at(0, 5));
+    assert.equal(withTime(t, '12:05 p.m.'), at(12, 5));
+    assert.equal(withTime(t, '14:02'), at(14, 2));
+    assert.equal(withTime(t, '13:00 PM'), null);
+    assert.equal(withTime(t, '0:30 AM'), null);
+  } finally {
+    setFormat({ dayFirst: false, h24: true });
+  }
 });

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { getSyncStatus, start, stop, subscribeSync, undoStop } from '../lib/engine';
-import { clock, dayKey, dur, hm, total } from '../lib/format';
+import { clock, dayKey, dur, hm, total, uses24h } from '../lib/format';
 import { S } from '../lib/strings';
 import { updateRunning, useAppState } from '../lib/store';
 import { SHORT_MS, type Entry } from '../lib/types';
@@ -96,7 +96,7 @@ export default function Timer() {
       ) : (
         today.map((e) => (
           <View key={e.id} style={st.tr}>
-            <M style={st.num}>{hm(e.start)}</M>
+            <M style={[st.num, !uses24h() && st.num12]}>{hm(e.start)}</M>
             <T style={st.cellName} numberOfLines={1}>
               {e.name || t.untitled}
             </T>
@@ -204,6 +204,7 @@ const st = StyleSheet.create({
   muted: { color: C.muted, fontSize: 12 },
   tr: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.rule, alignItems: 'baseline' },
   num: { fontSize: 13, fontVariant: ['tabular-nums'] },
+  num12: { minWidth: 66 }, // 1:00 PM と 11:00 AM で名前の位置をそろえる
   cellName: { flex: 1, fontSize: 13 },
   rec: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   recText: { fontSize: 12, letterSpacing: 1.2 },

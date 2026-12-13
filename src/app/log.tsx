@@ -1,7 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { getSyncStatus, subscribeSync, syncNow } from '../lib/engine';
-import { dayKey, dayLabel, dur, hm, total, withTime } from '../lib/format';
+import { dayKey, dayLabel, dur, hm, total, uses24h, withTime } from '../lib/format';
 import { deleteEntry, editEntry, useAppState } from '../lib/store';
 import { needsSync } from '../lib/sync';
 import { S } from '../lib/strings';
@@ -59,7 +59,7 @@ export default function Log() {
           </View>
           {list.map((e) => (
             <Pressable key={e.id} onPress={() => setEditing(e)} style={({ hovered }: PS) => [st.tr, hovered && { backgroundColor: '#fffbe6' }]}>
-              <M style={st.num}>{hm(e.start)}</M>
+              <M style={[st.num, !uses24h() && st.num12]}>{hm(e.start)}</M>
               <View style={{ flex: 1 }}>
                 <View style={st.nameRow}>
                   <T style={st.name}>{e.name || t.untitled}</T>
@@ -85,6 +85,7 @@ function EditSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   const [from, setFrom] = useState(hm(entry.start));
   const [to, setTo] = useState(hm(entry.end));
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const h24 = uses24h();
   const start = withTime(entry.start, from);
   let end = withTime(entry.start, to);
   if (start !== null && end !== null && end < start) end += 24 * 60 * 60 * 1000; // 日をまたいだ
@@ -119,9 +120,9 @@ function EditSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
             </Row>
             <Row k={t.time}>
               <View style={st.timeRow}>
-                <TextInput value={from} onChangeText={setFrom} style={[st.input, st.time]} inputMode="numeric" accessibilityLabel={t.from} />
+                <TextInput value={from} onChangeText={setFrom} style={[st.input, st.time, !h24 && st.time12]} inputMode={h24 ? 'numeric' : 'text'} autoCapitalize="characters" accessibilityLabel={t.from} />
                 <M>–</M>
-                <TextInput value={to} onChangeText={setTo} style={[st.input, st.time]} inputMode="numeric" accessibilityLabel={t.to} />
+                <TextInput value={to} onChangeText={setTo} style={[st.input, st.time, !h24 && st.time12]} inputMode={h24 ? 'numeric' : 'text'} autoCapitalize="characters" accessibilityLabel={t.to} />
                 {valid && <M style={st.mutedSmall}>{total(end! - start!)}</M>}
               </View>
             </Row>
@@ -132,7 +133,7 @@ function EditSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
               <TextInput value={memo} onChangeText={setMemo} multiline style={[st.input, { minHeight: 60 }]} accessibilityLabel={t.memo} />
             </Row>
           </View>
-          {!valid && <T style={[st.mutedSmall, { color: C.red, marginTop: 6 }]}>{t.timeFormat}</T>}
+          {!valid && <T style={[st.mutedSmall, { color: C.red, marginTop: 6 }]}>{t.timeFormat(hm(new Date(2026, 0, 1, 14, 2).getTime()))}</T>}
           <Btn onPress={save} disabled={!valid} style={{ marginTop: 16 }}>
             {t.saveAndExport}
           </Btn>
@@ -159,6 +160,7 @@ const st = StyleSheet.create({
   day: { fontSize: 12, letterSpacing: 0.8 },
   tr: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.rule, alignItems: 'flex-start' },
   num: { fontSize: 13, fontVariant: ['tabular-nums'] },
+  num12: { minWidth: 66 }, // 1:00 PM と 11:00 AM で名前の位置をそろえる
   nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   name: { fontSize: 13 },
   place: { fontSize: 11, lineHeight: 15, color: C.faint },
@@ -174,5 +176,6 @@ const st = StyleSheet.create({
   input: { fontFamily: F.text, fontSize: 16, color: C.fg, borderBottomWidth: 1, borderBottomColor: C.muted, borderStyle: 'dashed', paddingVertical: 4 },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   time: { width: 64, fontFamily: F.mono },
+  time12: { width: 96 },
   ghostText: { fontSize: 13, letterSpacing: 0.8 },
 });
