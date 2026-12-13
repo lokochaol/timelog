@@ -6,11 +6,12 @@ const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
 const iosUrlScheme = iosClientId ? iosClientId.split('.').reverse().join('.') : 'com.googleusercontent.apps.placeholder';
 
 // EAS のプロジェクト ID（npx eas-cli init で表示されたものを入れる）
-const easProjectId = '';
+const easProjectId = 'b42837c4-d59e-4b28-bcb0-cb4cfcba9b6b';
 
 const config: ExpoConfig = {
   name: 'TIME LOG',
   slug: 'timelog',
+  owner: 'lokochaol',
   scheme: 'timelog',
   version: '1.0.0',
   orientation: 'portrait',
