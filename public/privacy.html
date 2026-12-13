@@ -54,7 +54,7 @@
   <table>
     <tr><th>情報</th><th>使い方・保存場所</th></tr>
     <tr><td>記録（項目名・メモ・開始と終了の時刻・場所の名前）</td><td>利用者の端末（Web 版はブラウザ）の中に保存します。書き出し先に選んだ Google カレンダーへ予定として送ります。開発者のサーバーには保存しません。</td></tr>
-    <tr><td>Google アカウントへのアクセス</td><td>Google でログインし、次の2つの権限だけを使います。<br>・カレンダーの一覧を読む（書き出し先を選ぶため）<br>・予定を作る・変える・消す（本アプリが作った予定だけを扱います）<br>メールやその他の Google のデータは読みません。</td></tr>
+    <tr><td>Google アカウントへのアクセス</td><td>Google でログインし、次の3つの権限だけを使います。<br>・「TIME LOG.」カレンダーを作る（書き出し先のデフォルト。本アプリが作ったカレンダーだけを扱えます）<br>・カレンダーの一覧を読む（ほかの書き出し先を選ぶため）<br>・予定を作る・変える・消す（本アプリが作った予定だけを扱います）<br>メールやその他の Google のデータは読みません。</td></tr>
     <tr><td>位置情報</td><td>設定で有効にしている時だけ、START を押した瞬間に1回取ります。常に取り続けることや、バックグラウンドで取ることはしません。</td></tr>
   </table>
 
@@ -114,7 +114,7 @@
     <h2>01 What we handle</h2>
     <ul>
       <li><strong>Records</strong> (task name, memo, start/end time, place name) are stored on your device (in your browser for the web version) and sent as events to the Google Calendar you choose. They are not stored on the developer's servers.</li>
-      <li><strong>Google account access</strong>: the app uses only two scopes — reading your calendar list (to choose where to write) and creating, updating and deleting events (only events created by the app). It does not read your email or any other Google data.</li>
+      <li><strong>Google account access</strong>: the app uses only three scopes — creating the “TIME LOG.” calendar (the default place it writes to; it can only manage calendars it created), reading your calendar list (to choose another calendar instead) and creating, updating and deleting events (only events created by the app). It does not read your email or any other Google data.</li>
       <li><strong>Location</strong>: only when enabled, taken once when you tap START. No continuous or background location.</li>
     </ul>
 

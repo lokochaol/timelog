@@ -1,11 +1,11 @@
 // 記録の開始・停止と、カレンダーへの送信をまとめる。
 import NetInfo from '@react-native-community/netinfo';
 import { AppState } from 'react-native';
-import { calendarApi } from './calendar';
+import { APP_CALENDAR, calendarApi, createAppCalendarOnce } from './calendar';
 import { dropToken, getToken } from './googleAuth';
 import { newId } from './id';
 import { currentCoords, placeName } from './location';
-import { editEntry, getState, setState, updateRunning } from './store';
+import { editEntry, getState, retarget, setState, updateRunning, updateSettings } from './store';
 import { AuthError, OfflineError, applyResults, localResults, needsSync, syncEntries, type SyncResult } from './sync';
 import type { Entry } from './types';
 
@@ -150,8 +150,31 @@ async function syncOnce() {
       }
     }
     if (results.length) setState((s) => ({ ...s, entries: applyResults(s.entries, results) }));
+    if (await recreateIfGone(token, results)) again = true;
   } finally {
     setStatus({ busy: false });
+  }
+}
+
+/**
+ * 「TIME LOG.」カレンダーが Google カレンダーの側で消されていたら、作り直して送り直す。
+ * 作り直したら true。
+ */
+async function recreateIfGone(token: string, results: SyncResult[]): Promise<boolean> {
+  const s = getState();
+  const old = s.settings.calendarId;
+  if (!old || s.settings.calendarName !== APP_CALENDAR) return false;
+  const gone = results.some(
+    (r) => r.kind === 'error' && r.message.startsWith('404') && (s.entries.find((e) => e.id === r.id)?.calendarId ?? old) === old,
+  );
+  if (!gone) return false;
+  try {
+    const cal = await createAppCalendarOnce(token);
+    updateSettings({ calendarId: cal.id, calendarName: APP_CALENDAR });
+    retarget(old, cal.id);
+    return true;
+  } catch {
+    return false;
   }
 }
 

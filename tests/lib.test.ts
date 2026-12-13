@@ -165,3 +165,29 @@ test('日付・時刻の書き方は地域と時計の設定に合わせる', ()
     setFormat({ dayFirst: false, h24: true });
   }
 });
+
+test('「TIME LOG.」カレンダー: 一覧から探し、無ければ作る', async () => {
+  const { findAppCalendar, createAppCalendar, ScopeError, APP_CALENDAR } = await import('../src/lib/calendar');
+  assert.equal(findAppCalendar([{ id: 'p', summary: 'TIME LOG.', primary: true }, { id: 'w', summary: '仕事' }]), null);
+  assert.equal(findAppCalendar([{ id: 'w', summary: '仕事' }, { id: 't', summary: APP_CALENDAR }])?.id, 't');
+
+  const realFetch = globalThis.fetch;
+  try {
+    let sent: { method?: string; body?: string } = {};
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      sent = { method: init.method, body: String(init.body) };
+      return new Response(JSON.stringify({ id: 'new@group.calendar.google.com', summary: APP_CALENDAR, timeZone: 'Asia/Tokyo' }), { status: 200 });
+    }) as typeof fetch;
+    const cal = await createAppCalendar('tok');
+    assert.equal(cal.id, 'new@group.calendar.google.com');
+    assert.equal(sent.method, 'POST');
+    assert.equal(JSON.parse(sent.body!).summary, 'TIME LOG.');
+
+    // 古いログインで権限が足りない時は、ログインし直してもらう
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ error: { message: 'Request had insufficient authentication scopes.' } }), { status: 403 })) as typeof fetch;
+    await assert.rejects(createAppCalendar('tok'), ScopeError);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

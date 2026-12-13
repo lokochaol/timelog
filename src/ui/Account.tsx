@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { listCalendars, type CalendarItem } from '../lib/calendar';
+import { APP_CALENDAR, ScopeError, createAppCalendarOnce, findAppCalendar, listCalendars, type CalendarItem } from '../lib/calendar';
 import { googleConfigured } from '../lib/config';
 import { syncNow } from '../lib/engine';
 import { getToken, prepareSignIn, signIn, signOut } from '../lib/googleAuth';
-import { updateSettings, useAppState } from '../lib/store';
+import { getState, retarget, updateSettings, useAppState } from '../lib/store';
 import { S } from '../lib/strings';
 import { Btn, Label, Radio, T, Toast } from './ui';
 import { C } from './theme';
@@ -18,17 +18,60 @@ export function CalendarSetup() {
   const [error, setError] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
 
+  const [creating, setCreating] = useState(false);
+
+  const pick = useCallback((c: CalendarItem) => {
+    updateSettings({ calendarId: c.id, calendarName: c.primary ? S().primary : c.summary });
+    void syncNow();
+  }, []);
+
+  /** 「TIME LOG.」カレンダーを作って書き出し先にする。replace は消された前の「TIME LOG.」 */
+  const create = useCallback(
+    async (token: string, replace?: string) => {
+      setCreating(true);
+      try {
+        const cal = await createAppCalendarOnce(token);
+        if (replace) retarget(replace, cal.id);
+        pick(cal);
+        // 作った直後は一覧に出てこないことがあるので、足しておく
+        const list = await listCalendars(token).catch(() => [] as CalendarItem[]);
+        setCalendars(list.some((c) => c.id === cal.id) ? list : [cal, ...list]);
+        setError(null);
+      } catch (e) {
+        setError(e instanceof ScopeError ? S().errNeedRelogin : e instanceof Error ? e.message : String(e));
+      } finally {
+        setCreating(false);
+      }
+    },
+    [pick],
+  );
+
   const refresh = useCallback(async () => {
     const token = await getToken().catch(() => null);
     setSignedIn(!!token);
     if (!token) return setCalendars(null);
+    let list: CalendarItem[];
     try {
-      setCalendars(await listCalendars(token));
+      list = await listCalendars(token);
+      setCalendars(list);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      return setError(e instanceof Error ? e.message : String(e));
     }
-  }, []);
+    const { calendarId, calendarName } = getState().settings;
+    const app = findAppCalendar(list);
+    if (!calendarId) {
+      // 初めて: 「TIME LOG.」カレンダーをデフォルトにする（無ければ作る）
+      if (app) pick(app);
+      else await create(token);
+    } else if (calendarName === APP_CALENDAR && !list.some((c) => c.id === calendarId)) {
+      // 書き出し先の「TIME LOG.」カレンダーが消されていた
+      if (app) {
+        retarget(calendarId, app.id);
+        pick(app);
+      } else await create(token, calendarId);
+    }
+  }, [create, pick]);
 
   useEffect(() => {
     prepareSignIn();
@@ -55,11 +98,6 @@ export function CalendarSetup() {
     setCalendars(null);
   };
 
-  const pick = (c: CalendarItem) => {
-    updateSettings({ calendarId: c.id, calendarName: c.primary ? t.primary : c.summary });
-    void syncNow();
-  };
-
   if (!googleConfigured()) {
     return (
       <Toast>
@@ -73,7 +111,19 @@ export function CalendarSetup() {
       <Label style={{ marginBottom: 4 }}>DEFAULT CALENDAR</Label>
       <View style={{ borderTopWidth: 1, borderTopColor: C.fg }}>
         {signedIn && calendars === null && <T style={{ color: C.muted, paddingVertical: 10 }}>{t.loading}</T>}
-        {calendars?.map((c) => (
+        {calendars && !findAppCalendar(calendars) && (
+          <Radio
+            label={APP_CALENDAR}
+            note={creating ? t.appCalendarCreating : t.appCalendarNew}
+            on={false}
+            onPress={async () => {
+              if (creating) return;
+              const token = await getToken().catch(() => null);
+              if (token) await create(token);
+            }}
+          />
+        )}
+        {calendars && sortCalendars(calendars).map((c) => (
           <Radio
             key={c.id}
             label={c.primary ? t.primaryOf(c.summary) : c.summary}
@@ -100,4 +150,10 @@ export function CalendarSetup() {
       </View>
     </View>
   );
+}
+
+/** 「TIME LOG.」カレンダーをいちばん上に */
+function sortCalendars(list: CalendarItem[]): CalendarItem[] {
+  const app = findAppCalendar(list);
+  return app ? [app, ...list.filter((c) => c !== app)] : list;
 }

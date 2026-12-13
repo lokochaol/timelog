@@ -7,6 +7,8 @@ export const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
 export const SCOPES = [
   'https://www.googleapis.com/auth/calendar.events',
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+  // 「TIME LOG.」カレンダーを作るため（このアプリが作ったカレンダーだけを扱える）
+  'https://www.googleapis.com/auth/calendar.app.created',
 ];
 
 // iOS アプリは iOS クライアント ID も要る（無いと SDK が落ちる）
