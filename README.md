@@ -1,0 +1,67 @@
+# TIME LOG
+
+やることに名前を付けて START、終わったら STOP。STOP と同時に、設定しておいた Google カレンダーへ予定として書き出す記録アプリ。
+React Native（Expo）で iOS・Android・Web を1つのコードで動かす。デザインは k.hirooka.me の延長（白黒・罫線・表組み、Space Mono ＋ BIZ UDゴシック）。
+
+## できること
+
+- **TIMER**: 項目名を入れて START。記録中はメモを書ける（予定の説明欄に入る）。STOP で即書き出し。直後の「取消」で記録中に戻せる
+- **場所**: START の時に1回だけ、粗い精度で現在地を取り、町名・丁目まで（例: 渋谷区神南一丁目）を予定の「場所」欄に入れる。常時の追跡はしない。番地・座標は残さない（オフライン中だけ約100m単位の座標を一時的に持ち、住所にできたら消す）
+- **LOG**: 日ごとの記録。行をタップで名前・時刻・メモを直す／削除（カレンダーにも反映）
+- **オフライン**: 記録は端末に保存し、つながった時・アプリを開いた時・1分ごとに自動で送る。送るまで「送信待ち」と表示
+- **SETTINGS**: 書き出し先カレンダー（全体で1つ）、場所の記録、予定名の `[LOG]`、5分未満は書き出さない
+
+同じ記録を二度送っても予定が二重にならないよう、予定 ID は記録 ID から決めている。
+
+## 開発
+
+```bash
+npm install
+cp .env.example .env   # Google のクライアント ID を入れる（下の手順）
+npm run web            # ブラウザで確認
+npm test               # 記録・同期・住所変換のテスト
+npm run typecheck
+```
+
+iOS / Android は Google Sign-In のネイティブモジュールを使うので **Expo Go では動かない**。開発ビルドを作る:
+
+```bash
+npx expo run:ios       # Mac + Xcode
+npx expo run:android   # Android Studio
+# または EAS: npx eas-cli@latest build --profile development
+```
+
+## Google カレンダーの設定（初回だけ）
+
+1. [Google Cloud Console](https://console.cloud.google.com/) でプロジェクトを作り、**Google Calendar API** を有効にする
+2. **Google Auth Platform → 対象**: 外部、テストユーザーに自分のアカウントを追加
+   **データアクセス**: スコープに `.../auth/calendar.events` と `.../auth/calendar.calendarlist.readonly` を追加
+3. **クライアント** を3つ作る
+   - **ウェブ アプリケーション**: 承認済みの JavaScript 生成元とリダイレクト URI に `http://localhost:8081` と公開先（例: `https://timelog.vercel.app`）を両方登録 → ID を `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` に
+   - **iOS**: バンドル ID `me.hirooka.timelog` → ID を `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` に
+   - **Android**: パッケージ名 `me.hirooka.timelog` と署名の SHA-1（`npx eas-cli@latest credentials` で確認）。ID は使わない（Android もウェブの ID でログインする）
+4. `.env`（と Vercel の環境変数）に ID を入れる
+
+メモ:
+- テストモードのままだと、ネイティブのログインは7日ほどで切れることがある。自分だけで使うなら「本番環境に公開」しても良い（未確認アプリの警告は出るが使える）
+- Web 版はブラウザだけで完結させているので、ログインは約1時間で切れる。切れても記録は「送信待ち」に残り、設定からログインし直すと送られる
+
+## 公開（Web）
+
+Vercel にこのリポジトリをつなぐ（`vercel.json` 設定済み）。環境変数 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` を入れる。
+スマホのホーム画面に追加すれば Web 版もアプリのように使える（位置情報も使える）。
+
+## 構成
+
+```
+src/app/        画面（expo-router）: index=TIMER, log, settings, setup
+src/lib/        記録・同期・カレンダー API・ログイン・位置
+  sync.ts       送信待ちを送る処理（テストあり）
+  engine.ts     START / STOP、自動送信のきっかけ
+  place.ts      国土地理院の逆ジオコーダ → 町名・丁目
+  muni.json     市区町村コード表（scripts/build-muni.mjs で生成）
+src/ui/         共通の部品とテーマ
+tests/          node:test のテスト
+```
+
+住所: 国土地理院「逆ジオコーダ」API。市区町村コード表は [jp-local-gov](https://github.com/hideo54/jp-local-gov)（MIT）から生成。
