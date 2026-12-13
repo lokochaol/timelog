@@ -34,7 +34,7 @@ npx expo run:android   # Android Studio
 
 ビルドは Expo のクラウド（EAS）で行う。Mac は要らない。Apple Developer Program と Expo のアカウントが要る。
 
-1. Google Cloud で **iOS クライアント**を作る（バンドル ID `me.hirooka.timelog`）。ID を `eas.json` の `build.base.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` に入れる（公開値なのでコミットして良い）
+1. Google Cloud で **iOS クライアント**を作る（バンドル ID `me.hirooka.timelog`）。ID は `eas.json` の `build.base.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`（設定済み・公開値）
 2. 初回だけ: `npx eas-cli@latest login` → `npx eas-cli@latest init`。表示されたプロジェクト ID を `app.config.ts` の `easProjectId` に入れる
 3. `npx eas-cli@latest build --platform ios --profile production --auto-submit`
    - Apple ID でのログイン、証明書づくり、App Store Connect へのアプリ登録は対話で自動
