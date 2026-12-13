@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { eventIdFor } from '../src/lib/eventId';
 import { clock, dur, total, withTime, dayKey } from '../src/lib/format';
 import { placeFromGsi, roughen } from '../src/lib/place';
-import { syncEntries, applyResults, localResults, AuthError, type CalendarApi, type EventBody } from '../src/lib/sync';
+import { pickLang, setLang, stringsFor } from '../src/lib/strings';
+import { eventBody, syncEntries, applyResults, localResults, AuthError, type CalendarApi, type EventBody } from '../src/lib/sync';
 import { defaultSettings, type Entry } from '../src/lib/types';
 
 test('予定 ID は base32hex で毎回同じ', () => {
@@ -107,4 +108,31 @@ test('ログインしていなくても、5分未満と未送信の削除は手�
   const kept = entry({ id: 'eeeeeeee-0000-4000-8000-000000000005', deleted: true, exported: true });
   const after = applyResults([short, gone, kept], localResults([short, gone, kept], settings));
   assert.deepEqual(after.map((e) => [e.id.slice(0, 4), e.sync]), [['aaaa', 'skipped'], ['eeee', 'pending']]);
+});
+
+test('pickLang: 日本語だけ ja、それ以外は en', () => {
+  assert.equal(pickLang('ja'), 'ja');
+  assert.equal(pickLang('ja-JP'), 'ja');
+  assert.equal(pickLang('en'), 'en');
+  assert.equal(pickLang('zh-Hans'), 'en');
+  assert.equal(pickLang(null), 'en');
+});
+
+test('eventBody: 名前なしの予定名は言語に合わせる', () => {
+  const e = entry({ name: '' });
+  try {
+    setLang('en');
+    assert.equal(eventBody(e, { ...settings, prefix: false }).summary, '(untitled)');
+    setLang('ja');
+    assert.equal(eventBody(e, { ...settings, prefix: false }).summary, '（名前なし）');
+  } finally {
+    setLang('ja');
+  }
+});
+
+test('strings: 英語と日本語で同じ項目がそろっている', () => {
+  const ja = stringsFor('ja');
+  const en = stringsFor('en');
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(ja).sort());
+  for (const [k, v] of Object.entries(en)) assert.equal(typeof v, typeof ja[k as keyof typeof ja], k);
 });

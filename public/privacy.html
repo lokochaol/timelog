@@ -61,7 +61,7 @@
   <h2>02 位置情報の扱い</h2>
   <ul>
     <li>取った座標は、すぐに約100m単位まで丸めます（番地まで特定しない精度）。</li>
-    <li>丸めた座標を国土地理院の「逆ジオコーダ」に送り、市区町村名と町名・丁目に変えます。変えられない時は、端末の OS が持つ住所変換機能（Apple または Google）を使います。</li>
+    <li>丸めた座標を国土地理院の「逆ジオコーダ」に送り、市区町村名と町名・丁目に変えます。変えられない時は、端末の OS が持つ住所変換機能（Apple または Google）を使います。iOS / Android でアプリを英語で使っている時は、地名を英語で残すため、端末の住所変換機能を先に使います。</li>
     <li>残すのは「渋谷区神南一丁目」のような町名・丁目までの名前だけです。座標は残しません（電波がない時だけ、丸めた座標を端末内に一時的に持ち、住所に変えたら消します）。</li>
   </ul>
 
@@ -83,7 +83,7 @@
     <tr><th>送り先</th><th>送る情報</th></tr>
     <tr><td>Google（Google カレンダー API）</td><td>書き出す予定の内容（項目名・メモ・時刻・場所の名前）</td></tr>
     <tr><td>国土地理院（逆ジオコーダ）</td><td>約100m単位に丸めた座標</td></tr>
-    <tr><td>Apple / Google（端末の住所変換）</td><td>国土地理院で変えられなかった時の、丸めた座標</td></tr>
+    <tr><td>Apple / Google（端末の住所変換）</td><td>国土地理院で変えられなかった時、またはアプリを英語で使っている時の、丸めた座標</td></tr>
     <tr><td>Vercel（Web 版のホスティング）</td><td>ページとログイン処理への通信。通信記録（IP アドレスなど）がホスティングの仕組みとして一時的に残ることがあります</td></tr>
   </table>
   <p>アクセス解析・広告・トラッキングの仕組みは使っていません。</p>
@@ -119,7 +119,7 @@
     </ul>
 
     <h2>02 Location</h2>
-    <p>Coordinates are immediately rounded to about 100 m and sent to the Geospatial Information Authority of Japan (GSI) reverse geocoder, or the device's built-in geocoder (Apple or Google) as a fallback, to get the town / chōme name. Only that name is kept; coordinates are not stored (rounded coordinates are held on the device temporarily when offline, and deleted once converted).</p>
+    <p>Coordinates are immediately rounded to about 100 m and sent to the Geospatial Information Authority of Japan (GSI) reverse geocoder, or the device's built-in geocoder (Apple or Google), to get the neighborhood name. When the app is used in English on iOS / Android, the device's geocoder is tried first so the name is in English; GSI is the fallback. Only that name is kept; coordinates are not stored (rounded coordinates are held on the device temporarily when offline, and deleted once converted).</p>
 
     <h2>03 Google user data</h2>
     <p>Data received from Google APIs is used only to list your calendars and write your records. It is not sold, shared with third parties, used for advertising, or read by humans. The app's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
@@ -128,7 +128,7 @@
     <p>On iOS / Android, sign-in state is kept on the device by Google's official library (Keychain on iOS). On the web, a refresh token is kept in an HttpOnly, Secure cookie in your browser; token exchange passes through the app's server (Vercel) but nothing is stored there.</p>
 
     <h2>05 Third parties</h2>
-    <p>Google (Calendar API): event contents. GSI: rounded coordinates. Apple / Google (device geocoder): rounded coordinates, as a fallback. Vercel (web hosting): requests to the site and sign-in endpoints; standard access logs (e.g. IP address) may be kept temporarily. No analytics, ads or tracking.</p>
+    <p>Google (Calendar API): event contents. GSI: rounded coordinates. Apple / Google (device geocoder): rounded coordinates (first when the app is in English on iOS / Android, otherwise as a fallback). Vercel (web hosting): requests to the site and sign-in endpoints; standard access logs (e.g. IP address) may be kept temporarily. No analytics, ads or tracking.</p>
 
     <h2>06 Deletion</h2>
     <p>Delete records from the LOG screen (the calendar event is deleted too). Uninstalling the app (or clearing site data) removes all local records. Revoke Google access anytime at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Location can be turned off in the app or device settings.</p>

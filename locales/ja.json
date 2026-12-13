@@ -1,0 +1,4 @@
+{
+  "CFBundleDisplayName": "TIME LOG.",
+  "NSLocationWhenInUseUsageDescription": "START を押した時の場所を、町名・丁目まで記録するために使います。"
+}

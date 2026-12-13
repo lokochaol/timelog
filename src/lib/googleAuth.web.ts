@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as AuthSession from 'expo-auth-session';
 import { GOOGLE_WEB_CLIENT_ID, SCOPES, googleConfigured } from './config';
 import { OfflineError } from './sync';
+import { S } from './strings';
 
 const KEY = 'timelog/web-token';
 const discovery = {
@@ -57,10 +58,10 @@ async function remember(token: string, expiresIn: number) {
 }
 
 export async function signIn(): Promise<string | null> {
-  if (!googleConfigured()) throw new Error('Google のクライアント ID が未設定です');
+  if (!googleConfigured()) throw new Error(S().errNoClientId);
   if (!prepared) {
     prepareSignIn();
-    throw new Error('準備中です。もう一度押してください');
+    throw new Error(S().errPreparing);
   }
   const { request, url, redirectUri: uri } = prepared;
   prepared = null;
@@ -70,7 +71,7 @@ export async function signIn(): Promise<string | null> {
   const r = await post('/api/auth/exchange', { code: res.params.code, codeVerifier: request.codeVerifier, redirectUri: uri });
   const j = (await r.json().catch(() => ({}))) as { accessToken?: string; expiresIn?: number; email?: string | null; error?: string };
   if (!r.ok || !j.accessToken) {
-    throw new Error(j.error === 'not_configured' ? 'サーバーにクライアント シークレットが設定されていません' : `ログインに失敗しました（${j.error ?? r.status}）`);
+    throw new Error(j.error === 'not_configured' ? S().errNoSecret : S().errSignIn(String(j.error ?? r.status)));
   }
   await remember(j.accessToken, j.expiresIn ?? 3600);
   return j.email ?? 'Google';

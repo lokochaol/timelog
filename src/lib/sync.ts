@@ -1,4 +1,5 @@
 import { eventIdFor } from './eventId';
+import { S } from './strings';
 import { SHORT_MS, type Entry, type Settings } from './types';
 
 export type EventBody = {
@@ -34,7 +35,7 @@ export function isShort(e: Entry, s: Settings): boolean {
 
 export function eventBody(e: Entry, s: Settings): EventBody {
   const body: EventBody = {
-    summary: (s.prefix ? '[LOG] ' : '') + (e.name || '（名前なし）'),
+    summary: (s.prefix ? '[LOG] ' : '') + (e.name || S().untitled),
     start: { dateTime: new Date(e.start).toISOString() },
     end: { dateTime: new Date(e.end).toISOString() },
   };

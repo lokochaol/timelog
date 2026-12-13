@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { permission, requestPermission, type Perm } from '../lib/location';
 import { updateSettings, useAppState } from '../lib/store';
+import { getLang, S } from '../lib/strings';
 import { CalendarSetup } from '../ui/Account';
 import { Page } from '../ui/Page';
 import { Bar, Btn, Label, T, Toggle } from '../ui/ui';
@@ -12,6 +13,7 @@ const st = { link: { color: C.muted, fontSize: 12, textDecorationLine: 'underlin
 
 export default function Settings() {
   const s = useAppState((st) => st.settings);
+  const t = S();
   const [perm, setPerm] = useState<Perm>('undetermined');
   useEffect(() => {
     permission().then(setPerm);
@@ -32,27 +34,27 @@ export default function Settings() {
       <CalendarSetup />
       <Label style={{ marginTop: 28, marginBottom: 4 }}>OPTION</Label>
       <View style={{ borderTopWidth: 1, borderTopColor: C.fg }}>
-        <Toggle label="START 時の場所を記録する" value={s.recordPlace && perm === 'granted'} onChange={onPlace} />
-        <Toggle label="予定名の頭に [LOG] を付ける" value={s.prefix} onChange={(v) => updateSettings({ prefix: v })} />
-        <Toggle label="5分未満は書き出さない" value={s.skipShort} onChange={(v) => updateSettings({ skipShort: v })} />
+        <Toggle label={t.optRecordPlace} value={s.recordPlace && perm === 'granted'} onChange={onPlace} />
+        <Toggle label={t.optPrefix} value={s.prefix} onChange={(v) => updateSettings({ prefix: v })} />
+        <Toggle label={t.optSkipShort} value={s.skipShort} onChange={(v) => updateSettings({ skipShort: v })} />
       </View>
       {perm === 'denied' && (
         <T style={{ color: C.muted, fontSize: 12, marginTop: 8 }}>
-          位置情報が許可されていません。端末（ブラウザ）の設定で TIME LOG の位置情報を許可してください。
+          {t.placeDenied}
         </T>
       )}
       <T style={{ color: C.muted, fontSize: 12, marginTop: 20 }}>
-        場所は START を押した時に1回だけ取り、町名・丁目までを残します。番地や座標は残しません。
+        {t.placeNote}
       </T>
       <Btn ghost onPress={() => updateSettings({ setupDone: false })} style={{ marginTop: 24 }}>
-        初回設定をやり直す
+        {t.redoSetup}
       </Btn>
       <View style={{ flexDirection: 'row', gap: 20, marginTop: 28 }}>
-        <T accessibilityRole="link" onPress={() => Linking.openURL(`${SITE}/about`)} style={st.link}>
-          このアプリについて
+        <T accessibilityRole="link" onPress={() => Linking.openURL(`${SITE}/about${getLang() === 'en' ? '#en' : ''}`)} style={st.link}>
+          {t.about}
         </T>
-        <T accessibilityRole="link" onPress={() => Linking.openURL(`${SITE}/privacy`)} style={st.link}>
-          プライバシーポリシー
+        <T accessibilityRole="link" onPress={() => Linking.openURL(`${SITE}/privacy${getLang() === 'en' ? '#en' : ''}`)} style={st.link}>
+          {t.privacy}
         </T>
       </View>
     </Page>

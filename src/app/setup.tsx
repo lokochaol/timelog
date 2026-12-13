@@ -3,12 +3,14 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { requestPermission } from '../lib/location';
 import { updateSettings, useAppState } from '../lib/store';
+import { S } from '../lib/strings';
 import { CalendarSetup } from '../ui/Account';
 import { Page } from '../ui/Page';
 import { B, Bar, Btn, Label, M, T } from '../ui/ui';
 import { C } from '../ui/theme';
 
 export default function Setup() {
+  const t = S();
   const [step, setStep] = useState<1 | 2>(1);
   const calendarId = useAppState((s) => s.settings.calendarId);
   const router = useRouter();
@@ -25,17 +27,17 @@ export default function Setup() {
         step === 1 ? (
           <>
             <Btn onPress={() => setStep(2)} disabled={!calendarId}>
-              次へ
+              {t.next}
             </Btn>
             <Btn ghost onPress={() => setStep(2)} style={{ marginTop: 8 }}>
-              あとで設定する
+              {t.later}
             </Btn>
           </>
         ) : (
           <>
-            <Btn onPress={allowPlace}>位置情報を許可する</Btn>
+            <Btn onPress={allowPlace}>{t.allowPlace}</Btn>
             <Btn ghost onPress={() => finish(false)} style={{ marginTop: 8 }}>
-              使わない（あとで設定から変更可）
+              {t.noPlace}
             </Btn>
           </>
         )
@@ -46,7 +48,7 @@ export default function Setup() {
         <>
           <Label style={{ marginBottom: 4 }}>CALENDAR</Label>
           <T style={st.lead}>
-            STOP した記録を書き出すカレンダーを1つ選びます。あとから設定で変えられます。
+            {t.setupCalendarLead}
           </T>
           <CalendarSetup />
         </>
@@ -54,12 +56,12 @@ export default function Setup() {
         <>
           <Label style={{ marginBottom: 4 }}>LOCATION</Label>
           <T style={st.lead}>
-            START を押した時に1回だけ現在地を取り、町名・丁目まで記録します。番地や座標は残しません。常時の追跡はしないので電池はほぼ減りません。
+            {t.setupPlaceLead}
           </T>
           <View style={st.kv}>
-            <Row k="取る時" v="START の1回だけ" />
-            <Row k="残す細かさ" v="渋谷区神南一丁目" />
-            <Row k="入る場所" v="予定の「場所」欄" />
+            <Row k={t.whenKey} v={t.whenVal} />
+            <Row k={t.detailKey} v={t.detailVal} />
+            <Row k={t.whereKey} v={t.whereVal} />
           </View>
         </>
       )}

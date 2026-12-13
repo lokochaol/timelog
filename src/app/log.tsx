@@ -4,6 +4,7 @@ import { getSyncStatus, subscribeSync, syncNow } from '../lib/engine';
 import { dayKey, dayLabel, dur, hm, total, withTime } from '../lib/format';
 import { deleteEntry, editEntry, useAppState } from '../lib/store';
 import { needsSync } from '../lib/sync';
+import { S } from '../lib/strings';
 import type { Entry } from '../lib/types';
 import { Page } from '../ui/Page';
 import { B, Bar, Btn, Dot, Label, M, MB, T, Tag, Toast, type PS } from '../ui/ui';
@@ -14,6 +15,7 @@ export default function Log() {
   const skipShort = useAppState((s) => s.settings.skipShort);
   const sync = useSyncExternalStore(subscribeSync, getSyncStatus, getSyncStatus);
   const [editing, setEditing] = useState<Entry | null>(null);
+  const t = S();
 
   const days = useMemo(() => {
     const map = new Map<string, Entry[]>();
@@ -29,17 +31,17 @@ export default function Log() {
 
   const footer =
     waiting > 0 ? (
-      <Toast action={sync.needsLogin ? undefined : '今すぐ送る'} onAction={() => void syncNow()}>
+      <Toast action={sync.needsLogin ? undefined : t.sendNow} onAction={() => void syncNow()}>
         <View style={st.toastRow}>
           <Dot />
           <T style={st.toastText}>
             {sync.needsLogin
-              ? `${waiting}件が送信待ち。設定から Google にログインすると書き出します`
+              ? t.waitingNeedsLogin(waiting)
               : !sync.online
-                ? `オフライン　${waiting}件は接続したら自動で書き出します`
+                ? t.waitingOffline(waiting)
                 : failed
-                  ? `${failed}件を書き出せませんでした。自動でやり直します`
-                  : `${waiting}件を書き出しています…`}
+                  ? t.failedRetry(failed)
+                  : t.exportingN(waiting)}
           </T>
         </View>
       </Toast>
@@ -48,7 +50,7 @@ export default function Log() {
   return (
     <Page footer={footer}>
       <Bar />
-      {days.length === 0 && <T style={st.muted}>まだ記録がありません</T>}
+      {days.length === 0 && <T style={st.muted}>{t.noRecords}</T>}
       {days.map((list) => (
         <View key={dayKey(list[0].start)} style={{ marginBottom: 20 }}>
           <View style={st.dayRow}>
@@ -60,9 +62,9 @@ export default function Log() {
               <M style={st.num}>{hm(e.start)}</M>
               <View style={{ flex: 1 }}>
                 <View style={st.nameRow}>
-                  <T style={st.name}>{e.name || '（名前なし）'}</T>
-                  {needsSync(e) && <Tag red>送信待ち</Tag>}
-                  {e.sync === 'skipped' && skipShort && <T style={st.mutedSmall}>5分未満</T>}
+                  <T style={st.name}>{e.name || t.untitled}</T>
+                  {needsSync(e) && <Tag red>{t.pending}</Tag>}
+                  {e.sync === 'skipped' && skipShort && <T style={st.mutedSmall}>{t.underFive}</T>}
                 </View>
                 {e.place ? <T style={st.place}>{e.place}</T> : null}
               </View>
@@ -77,6 +79,7 @@ export default function Log() {
 }
 
 function EditSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+  const t = S();
   const [name, setName] = useState(entry.name);
   const [memo, setMemo] = useState(entry.memo);
   const [from, setFrom] = useState(hm(entry.start));
@@ -101,40 +104,40 @@ function EditSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel="閉じる" />
+      <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel={t.close} />
       <View style={st.sheet}>
         <View style={st.sheetInner}>
           <View style={st.sheetHead}>
-            <Label>記録を編集</Label>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="閉じる">
+            <Label>{t.editRecord}</Label>
+            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.close}>
               <M style={{ fontSize: 18 }}>×</M>
             </Pressable>
           </View>
           <View style={st.kv}>
-            <Row k="やること">
-              <TextInput value={name} onChangeText={setName} style={st.input} accessibilityLabel="やること" />
+            <Row k={t.task}>
+              <TextInput value={name} onChangeText={setName} style={st.input} accessibilityLabel={t.task} />
             </Row>
-            <Row k="時間">
+            <Row k={t.time}>
               <View style={st.timeRow}>
-                <TextInput value={from} onChangeText={setFrom} style={[st.input, st.time]} inputMode="numeric" accessibilityLabel="開始" />
+                <TextInput value={from} onChangeText={setFrom} style={[st.input, st.time]} inputMode="numeric" accessibilityLabel={t.from} />
                 <M>–</M>
-                <TextInput value={to} onChangeText={setTo} style={[st.input, st.time]} inputMode="numeric" accessibilityLabel="終了" />
+                <TextInput value={to} onChangeText={setTo} style={[st.input, st.time]} inputMode="numeric" accessibilityLabel={t.to} />
                 {valid && <M style={st.mutedSmall}>{total(end! - start!)}</M>}
               </View>
             </Row>
-            <Row k="場所">
+            <Row k={t.place}>
               <T style={{ color: C.muted }}>{entry.place ?? '—'}</T>
             </Row>
-            <Row k="メモ">
-              <TextInput value={memo} onChangeText={setMemo} multiline style={[st.input, { minHeight: 60 }]} accessibilityLabel="メモ" />
+            <Row k={t.memo}>
+              <TextInput value={memo} onChangeText={setMemo} multiline style={[st.input, { minHeight: 60 }]} accessibilityLabel={t.memo} />
             </Row>
           </View>
-          {!valid && <T style={[st.mutedSmall, { color: C.red, marginTop: 6 }]}>時刻は 14:02 の形で入れてください</T>}
+          {!valid && <T style={[st.mutedSmall, { color: C.red, marginTop: 6 }]}>{t.timeFormat}</T>}
           <Btn onPress={save} disabled={!valid} style={{ marginTop: 16 }}>
-            保存して書き出し直す
+            {t.saveAndExport}
           </Btn>
           <Btn ghost onPress={confirmDelete ? remove : () => setConfirmDelete(true)} style={{ marginTop: 8 }}>
-            <B style={[st.ghostText, confirmDelete && { color: C.red }]}>{confirmDelete ? 'カレンダーからも消す（もう一度押す）' : '削除'}</B>
+            <B style={[st.ghostText, confirmDelete && { color: C.red }]}>{confirmDelete ? t.deleteConfirm : t.delete}</B>
           </Btn>
         </View>
       </View>
