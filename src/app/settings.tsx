@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { permission, requestPermission, type Perm } from '../lib/location';
 import { updateSettings, useAppState } from '../lib/store';
 import { CalendarSetup } from '../ui/Account';
 import { Page } from '../ui/Page';
 import { Bar, Btn, Label, T, Toggle } from '../ui/ui';
 import { C } from '../ui/theme';
+
+const PRIVACY_URL = 'https://timelog-henna.vercel.app/privacy';
 
 export default function Settings() {
   const s = useAppState((st) => st.settings);
@@ -44,6 +46,13 @@ export default function Settings() {
       <Btn ghost onPress={() => updateSettings({ setupDone: false })} style={{ marginTop: 24 }}>
         初回設定をやり直す
       </Btn>
+      <T
+        accessibilityRole="link"
+        onPress={() => Linking.openURL(PRIVACY_URL)}
+        style={{ color: C.muted, fontSize: 12, marginTop: 28, textDecorationLine: 'underline' }}
+      >
+        プライバシーポリシー
+      </T>
     </Page>
   );
 }
