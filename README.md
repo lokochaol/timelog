@@ -47,7 +47,7 @@ npx eas-cli@latest metadata:push
 ```
 
 App Review の連絡先（メール・電話）はリポジトリに置かず、`.env` の `APPLE_REVIEW_EMAIL` / `APPLE_REVIEW_PHONE` から `store.config.js` が足す。無ければ審査情報は送らない（App Store Connect の画面で入れたものが残る）。
-プライバシーポリシーは `public/privacy.html`（公開先の `/privacy`）。
+プライバシーポリシーは `public/privacy.html`（公開先の `/privacy`）、説明ページは `public/about.html`（`/about`。Google の同意画面の「ホームページ」に使う）。
 
 `eas.json` の `preview` は TestFlight を使わない配布（端末を `npx eas-cli@latest device:create` で登録してから）。
 

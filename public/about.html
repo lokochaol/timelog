@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIME LOG. — START / STOP で、時間を Google カレンダーに</title>
+<meta name="description" content="やることの名前を入れて START、終わったら STOP。かかった時間がそのまま Google カレンダーの予定になる、シンプルな記録アプリ。">
+<meta property="og:title" content="TIME LOG.">
+<meta property="og:description" content="START / STOP で、時間を Google カレンダーに。">
+<meta property="og:image" content="https://timelog-henna.vercel.app/screens/rec.png">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#fff; --fg:#000; --rule:#ddd; --muted:#666; --red:#e3675d; --yellow:#f8df72; color-scheme:light; }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); color:var(--fg); font-family:'Space Mono','BIZ UDGothic',monospace; font-size:15px; line-height:1.75; -webkit-text-size-adjust:100%; }
+  body { margin:0; overflow-wrap:anywhere; }
+  .wrap { max-width:860px; margin:0 auto; padding:24px 16px 64px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 16px; padding-bottom:8px; }
+  .logo { font-weight:700; letter-spacing:.04em; text-decoration:none; color:inherit; }
+  .dot { color:var(--red); }
+  nav { font-size:.8rem; }
+  nav .sep { color:var(--muted); margin:0 6px; }
+  nav .current { font-weight:700; }
+  .rule-top { border:0; border-bottom:2px solid var(--fg); margin:0 0 40px; }
+  a { color:inherit; }
+  a:hover, a:focus-visible { box-shadow:inset 0 -.55em 0 var(--yellow); }
+  .hero h1 { font-size:clamp(2.6rem, 9vw, 4.6rem); line-height:1.05; letter-spacing:.02em; margin:0 0 16px; }
+  .lead { font-family:'BIZ UDGothic','Space Mono',sans-serif; font-size:1.15rem; margin:0 0 4px; }
+  .lead-en { color:var(--muted); font-size:.85rem; margin:0 0 28px; }
+  .cta { display:flex; flex-wrap:wrap; gap:12px; margin:0 0 8px; }
+  .btn { display:inline-block; padding:14px 22px; border:2px solid var(--fg); text-decoration:none; font-weight:700; letter-spacing:.06em; }
+  .btn.primary { background:var(--fg); color:var(--bg); }
+  .btn.primary:hover, .btn.primary:focus-visible { box-shadow:none; background:#222; }
+  .note { color:var(--muted); font-size:.8rem; font-family:'BIZ UDGothic','Space Mono',sans-serif; }
+  h2 { font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; border-top:1px solid var(--fg); padding-top:8px; margin:56px 0 16px; }
+  .shots { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+  .shots figure { margin:0; }
+  .shots img { width:100%; height:auto; display:block; border:1px solid var(--rule); }
+  .shots figcaption { font-size:.8rem; margin-top:8px; font-family:'BIZ UDGothic','Space Mono',sans-serif; }
+  .shots figcaption b { font-family:'Space Mono',monospace; margin-right:6px; }
+  @media (max-width:640px) {
+    .shots { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:72%; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:8px; }
+    .shots figure { scroll-snap-align:start; }
+  }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; vertical-align:top; padding:10px 12px 10px 0; border-bottom:1px solid var(--rule); }
+  th { font-size:.75rem; letter-spacing:.06em; white-space:nowrap; width:1%; }
+  td, p, li { font-family:'BIZ UDGothic','Space Mono',sans-serif; }
+  ul { padding-left:1.2em; margin:8px 0; }
+  li { margin:4px 0; }
+  code { font-family:'Space Mono',monospace; font-size:.85em; background:#f4f4f4; padding:1px 4px; }
+  .en { margin-top:72px; border-top:2px solid var(--fg); padding-top:8px; }
+  .en p, .en li, .en td { font-family:'Space Mono',monospace; font-size:.9rem; }
+  footer { margin-top:72px; border-top:1px solid var(--fg); padding-top:12px; font-size:.8rem; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/about">TIME LOG<span class="dot">.</span></a>
+    <nav>
+      <span class="current">ABOUT</span><span class="sep">·</span><a href="/privacy">PRIVACY</a><span class="sep">·</span><a href="#en">ENGLISH</a><span class="sep">·</span><a href="/">OPEN APP</a>
+    </nav>
+  </header>
+  <hr class="rule-top">
+
+  <section class="hero">
+    <h1>TIME LOG<span class="dot">.</span></h1>
+    <p class="lead">START / STOP で、時間を Google カレンダーに。</p>
+    <p class="lead-en">Start, stop, and your time lands in Google Calendar.</p>
+    <div class="cta">
+      <a class="btn primary" href="/">WEB で使う →</a>
+      <a class="btn" href="#platforms">iPhone 版について</a>
+    </div>
+    <p class="note">無料・広告なし。Google アカウントが必要です。</p>
+  </section>
+
+  <h2>01 How it works</h2>
+  <div class="shots">
+    <figure><img src="/screens/timer.png" alt="やることの名前を入れて START を押す画面" width="390" height="780" loading="lazy"><figcaption><b>01</b>名前を入れて START</figcaption></figure>
+    <figure><img src="/screens/rec.png" alt="記録中の画面。経過時間、開始時刻、場所（渋谷区神南一丁目）、書き出し先カレンダー、メモ" width="390" height="780" loading="lazy"><figcaption><b>02</b>記録中はメモを書ける。場所は町名・丁目まで</figcaption></figure>
+    <figure><img src="/screens/log.png" alt="記録の一覧。日ごとの合計時間と、各記録の時刻・名前・場所・長さ" width="390" height="780" loading="lazy"><figcaption><b>03</b>STOP でカレンダーへ。あとから直しても反映</figcaption></figure>
+  </div>
+
+  <h2>02 Features</h2>
+  <table>
+    <tr><th>EXPORT</th><td>STOP と同時に、設定で選んだ Google カレンダーへ予定として書き出します。確認の手間はありません。</td></tr>
+    <tr><th>MEMO</th><td>記録中にメモを書き足せます。予定の説明欄に入ります。</td></tr>
+    <tr><th>PLACE</th><td>START を押した時に1回だけ位置を取り、「渋谷区神南一丁目」のように町名・丁目まで残します。番地や座標は残さず、バックグラウンドでも取りません。</td></tr>
+    <tr><th>OFFLINE</th><td>電波がない時は端末に残し、つながった時に自動で送ります。</td></tr>
+    <tr><th>EDIT</th><td>あとから時刻・名前・メモを直すと、カレンダーの予定も直ります。消すと予定も消えます。</td></tr>
+  </table>
+
+  <h2>03 Google アカウントで使うもの</h2>
+  <p>TIME LOG. は、記録を<strong>あなた自身の Google カレンダー</strong>に書き出すためだけに Google アカウントを使います。お願いする権限は次の2つです。</p>
+  <table>
+    <tr><th>権限</th><td>使い道</td></tr>
+    <tr><th><code>calendar.calendarlist.readonly</code></th><td>書き込めるカレンダーの一覧を出して、書き出し先を選んでもらうため</td></tr>
+    <tr><th><code>calendar.events</code></th><td>記録を予定として作り、編集・削除した時にその予定を直す・消すため（TIME LOG. が作った予定だけを扱います）</td></tr>
+  </table>
+  <p>メールなど、ほかの Google のデータは読みません。記録は端末の中に保存し、開発者のサーバーには保存しません。くわしくは<a href="/privacy">プライバシーポリシー</a>をご覧ください。</p>
+
+  <h2 id="platforms">04 Platforms</h2>
+  <table>
+    <tr><th>WEB</th><td><a href="/">timelog-henna.vercel.app</a> をブラウザで開いて使えます。スマホのホーム画面に追加するとアプリのように使えます。</td></tr>
+    <tr><th>IPHONE</th><td>TestFlight でテスト中です。</td></tr>
+    <tr><th>ANDROID</th><td>準備中です。</td></tr>
+  </table>
+
+  <section class="en" id="en">
+    <h2 style="border:0;margin-top:0;padding-top:0">English</h2>
+    <p><strong>TIME LOG.</strong> is a simple time tracker. Type what you're doing, tap START, tap STOP — the time you spent becomes an event in your own Google Calendar.</p>
+    <ul>
+      <li>Writes to the calendar you choose the moment you stop. No confirm step.</li>
+      <li>Add a memo while recording (saved as the event description).</li>
+      <li>Records where you started, down to the neighborhood. No street address or coordinates are kept, and location is never read in the background.</li>
+      <li>Works offline: records wait on your device and upload automatically when you're back online.</li>
+      <li>Edit or delete a record later and the calendar event follows.</li>
+    </ul>
+    <p><strong>Google data.</strong> TIME LOG. requests two scopes: <code>calendar.calendarlist.readonly</code> to let you pick a writable calendar, and <code>calendar.events</code> to create, update and delete the events it creates from your records. It reads no other Google data, and your records are stored on your device, not on our servers. See the <a href="/privacy#en">Privacy Policy</a>.</p>
+    <p><strong>Platforms.</strong> Web (<a href="/">open the app</a>), iPhone (in TestFlight testing), Android (coming).</p>
+  </section>
+
+  <footer>
+    <span>TIME LOG<span class="dot">.</span> — developed by Koichi Hirooka</span>
+    <span><a href="/privacy">Privacy</a> · <a href="https://github.com/lokochaol/timelog/issues">Contact (GitHub Issues)</a></span>
+  </footer>
+</div>
+</body>
+</html>
