@@ -57,7 +57,7 @@ App Review の連絡先（メール・電話）はリポジトリに置かず、
 2. **Google Auth Platform → 対象**: 外部、テストユーザーに自分のアカウントを追加
    **データアクセス**: スコープに `.../auth/calendar.events` と `.../auth/calendar.calendarlist.readonly` と `.../auth/calendar.app.created`（「TIME LOG.」カレンダーを作るため）を追加
 3. **クライアント** を3つ作る
-   - **ウェブ アプリケーション**: 承認済みの JavaScript 生成元とリダイレクト URI に `http://localhost:8081` と公開先（例: `https://timelog.vercel.app`）を両方登録 → ID を `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` に
+   - **ウェブ アプリケーション**: 承認済みの JavaScript 生成元とリダイレクト URI に `http://localhost:8081` と公開先（例: `https://timelog.hirooka.me`）を両方登録 → ID を `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` に
    - **iOS**: バンドル ID `me.hirooka.timelog` → ID を `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` に
    - **Android**: パッケージ名 `me.hirooka.timelog` と署名の SHA-1（`npx eas-cli@latest credentials` で確認）。ID は使わない（Android もウェブの ID でログインする）
 4. `.env`（と Vercel の環境変数）に ID を入れる
