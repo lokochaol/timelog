@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COOKIE, exchange, logout, refresh } from '../server/google';
 
 const env = { clientId: 'cid.apps.googleusercontent.com', clientSecret: 'shh' };
-const ORIGIN = 'https://timelog-henna.vercel.app';
+const ORIGIN = 'https://timelog.hirooka.me';
 const req = (path: string, init: { body?: unknown; cookie?: string; origin?: string | null } = {}) =>
   new Request(ORIGIN + path, {
     method: 'POST',

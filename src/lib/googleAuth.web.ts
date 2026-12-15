@@ -18,7 +18,7 @@ type Saved = { token: string; exp: number };
 let memory: Saved | null = null;
 let prepared: { request: AuthSession.AuthRequest; url: string; redirectUri: string } | null = null;
 
-// Google Cloud に登録する「承認済みのリダイレクト URI」はサイトのオリジン（例: https://timelog-henna.vercel.app）
+// Google Cloud に登録する「承認済みのリダイレクト URI」はサイトのオリジン（例: https://timelog.hirooka.me）
 const redirectUri = () => (typeof window !== 'undefined' ? window.location.origin : AuthSession.makeRedirectUri());
 
 /** ポップアップがブロックされないよう、ボタンを出す時に先に URL を作っておく */

@@ -10,18 +10,18 @@
         "subtitle": "START / STOP をカレンダーに記録",
         "description": "やることの名前を入れて START、終わったら STOP。かかった時間がそのまま Google カレンダーの予定になる、シンプルな記録アプリです。\n\n・STOP と同時に、設定したカレンダーへ自動で書き出し（確認の手間なし）\n・記録中はメモを書き足せる\n・START した場所を町名・丁目まで記録（番地や座標は残さない）\n・電波がない時は端末に残し、つながったら自動で送信\n・あとから時刻・名前・メモを直すと、カレンダーの予定も直る\n\n位置情報は START を押した時に1回だけ取ります。常に取り続けないので電池にやさしい設計です。\n\nGoogle アカウントとカレンダーが必要です。",
         "keywords": ["タイムトラッキング", "時間記録", "作業記録", "カレンダー", "Googleカレンダー", "ログ", "日報", "工数"],
-        "marketingUrl": "https://timelog-henna.vercel.app/about",
+        "marketingUrl": "https://timelog.hirooka.me/about",
         "supportUrl": "https://github.com/lokochaol/timelog/issues",
-        "privacyPolicyUrl": "https://timelog-henna.vercel.app/privacy"
+        "privacyPolicyUrl": "https://timelog.hirooka.me/privacy"
       },
       "en-US": {
         "title": "TIME LOG.",
         "subtitle": "Start, stop, log to calendar",
         "description": "Type what you're doing, tap START, tap STOP. The time you spent becomes an event in your Google Calendar.\n\n- Writes to your chosen calendar the moment you stop — no confirm step\n- Add a memo while recording\n- Records where you started, down to the neighborhood (no street address or coordinates kept)\n- Works offline: records wait on the device and upload automatically when you're back online\n- Edit times, names or memos later and the calendar event follows\n\nLocation is read once, only when you tap START — never in the background.\n\nRequires a Google account with Google Calendar.",
         "keywords": ["time tracker", "time log", "work log", "calendar", "google calendar", "timesheet", "focus"],
-        "marketingUrl": "https://timelog-henna.vercel.app/about",
+        "marketingUrl": "https://timelog.hirooka.me/about",
         "supportUrl": "https://github.com/lokochaol/timelog/issues",
-        "privacyPolicyUrl": "https://timelog-henna.vercel.app/privacy"
+        "privacyPolicyUrl": "https://timelog.hirooka.me/privacy"
       }
     },
     "review": {

@@ -56,7 +56,7 @@ export async function createAppCalendar(token: string): Promise<CalendarItem> {
   }
   const res = await call(token, 'POST', '/calendars', {
     summary: APP_CALENDAR,
-    description: 'TIME LOG. — https://timelog-henna.vercel.app/about',
+    description: 'TIME LOG. — https://timelog.hirooka.me/about',
     ...(timeZone ? { timeZone } : {}),
   });
   if (res.status === 403) {

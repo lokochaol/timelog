@@ -46,6 +46,17 @@
   ],
   "redirects": [
     {
+      "source": "/((?!google8e658abe776f9dc0\\.html).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "timelog-henna.vercel.app"
+        }
+      ],
+      "destination": "https://timelog.hirooka.me/$1",
+      "permanent": true
+    },
+    {
       "source": "/about.html",
       "destination": "/about",
       "permanent": true

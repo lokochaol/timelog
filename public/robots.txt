@@ -1,4 +1,4 @@
 User-agent: *
 Disallow: /api/
 
-Sitemap: https://timelog-henna.vercel.app/sitemap.xml
+Sitemap: https://timelog.hirooka.me/sitemap.xml

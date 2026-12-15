@@ -8,7 +8,7 @@ import { Page } from '../ui/Page';
 import { Bar, Btn, Label, T, Toggle } from '../ui/ui';
 import { C } from '../ui/theme';
 
-const SITE = 'https://timelog-henna.vercel.app';
+const SITE = 'https://timelog.hirooka.me';
 const st = { link: { color: C.muted, fontSize: 12, textDecorationLine: 'underline' as const } };
 
 export default function Settings() {
