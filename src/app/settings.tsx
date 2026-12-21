@@ -54,6 +54,9 @@ function Options() {
       <T style={{ color: C.muted, fontSize: 12, marginTop: 20 }}>
         {t.placeNote}
       </T>
+      <T style={{ color: C.muted, fontSize: 12, marginTop: 8 }}>
+        {t.syncNote}
+      </T>
       <Btn ghost onPress={() => updateSettings({ setupDone: false })} style={{ marginTop: 24 }}>
         {t.redoSetup}
       </Btn>

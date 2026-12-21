@@ -1,4 +1,4 @@
-import { AuthError, OfflineError, type CalendarApi, type EventBody } from './sync';
+import { AuthError, OfflineError, parseEvent, type CalendarApi, type EventBody, type ListEvents, type RemoteEvent } from './sync';
 
 const BASE = 'https://www.googleapis.com/calendar/v3';
 
@@ -97,5 +97,33 @@ export function calendarApi(token: string): CalendarApi {
       if (res.ok || res.status === 404 || res.status === 410) return;
       await fail(res);
     },
+  };
+}
+
+/** 本アプリが書いた予定を読む（timeMin より後に終わるもの。消された予定も含む） */
+export function listEvents(token: string): ListEvents {
+  return async (calendarId, timeMin) => {
+    const out: RemoteEvent[] = [];
+    let pageToken: string | undefined;
+    do {
+      const q = new URLSearchParams({
+        privateExtendedProperty: 'tl=1',
+        showDeleted: 'true',
+        singleEvents: 'true',
+        timeMin: new Date(timeMin).toISOString(),
+        maxResults: '250',
+        fields: 'nextPageToken,items(id,status,summary,description,location,start,end,extendedProperties)',
+      });
+      if (pageToken) q.set('pageToken', pageToken);
+      const res = await call(token, 'GET', `/calendars/${encodeURIComponent(calendarId)}/events?${q}`);
+      if (!res.ok) await fail(res);
+      const j = (await res.json()) as { items?: Parameters<typeof parseEvent>[0][]; nextPageToken?: string };
+      for (const raw of j.items ?? []) {
+        const e = parseEvent(raw);
+        if (e) out.push(e);
+      }
+      pageToken = j.nextPageToken;
+    } while (pageToken);
+    return out;
   };
 }
