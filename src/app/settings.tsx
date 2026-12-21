@@ -4,7 +4,7 @@ import { permission, requestPermission, type Perm } from '../lib/location';
 import { updateSettings, useAppState } from '../lib/store';
 import { getLang, S } from '../lib/strings';
 import { CalendarSetup } from '../ui/Account';
-import { Page } from '../ui/Page';
+import { Page, useLayout } from '../ui/Page';
 import { Bar, Btn, Label, T, Toggle } from '../ui/ui';
 import { C } from '../ui/theme';
 
@@ -12,8 +12,18 @@ const SITE = 'https://timelog.hirooka.me';
 const st = { link: { color: C.muted, fontSize: 12, textDecorationLine: 'underline' as const } };
 
 export default function Settings() {
+  return (
+    <Page header={<Bar />} side={<Options />}>
+      <CalendarSetup />
+    </Page>
+  );
+}
+
+/** 右の列（1列のときは下） */
+function Options() {
   const s = useAppState((st) => st.settings);
   const t = S();
+  const two = useLayout() !== 'narrow';
   const [perm, setPerm] = useState<Perm>('undetermined');
   useEffect(() => {
     permission().then(setPerm);
@@ -29,10 +39,8 @@ export default function Settings() {
   };
 
   return (
-    <Page>
-      <Bar />
-      <CalendarSetup />
-      <Label style={{ marginTop: 28, marginBottom: 4 }}>OPTION</Label>
+    <View>
+      <Label style={{ marginTop: two ? 0 : 28, marginBottom: 4 }}>OPTION</Label>
       <View style={{ borderTopWidth: 1, borderTopColor: C.fg }}>
         <Toggle label={t.optRecordPlace} value={s.recordPlace && perm === 'granted'} onChange={onPlace} />
         <Toggle label={t.optPrefix} value={s.prefix} onChange={(v) => updateSettings({ prefix: v })} />
@@ -57,6 +65,6 @@ export default function Settings() {
           {t.privacy}
         </T>
       </View>
-    </Page>
+    </View>
   );
 }

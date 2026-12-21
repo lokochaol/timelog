@@ -14,7 +14,7 @@ const config: ExpoConfig = {
   owner: 'lokochaol',
   scheme: 'timelog',
   version: '1.0.0',
-  orientation: 'portrait',
+  orientation: 'default',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
   locales: { ja: './locales/ja.json', en: './locales/en.json' },
