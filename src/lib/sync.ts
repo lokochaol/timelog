@@ -177,6 +177,11 @@ export function mergeRemote(
       changed = true;
     } else {
       seen.add(runEventId);
+      // ほかの端末で直した名前・メモ・場所に合わせる（手元に送っていない変更があれば手元を優先）
+      if (r && r.running && !r.cancelled && !running.dirty && (r.name !== running.name || r.memo !== running.memo.trim() || r.place !== running.place)) {
+        running = { ...running, name: r.name, memo: r.memo, place: r.place, placeStatus: r.place ? 'done' : running.placeStatus, pushed: true };
+        changed = true;
+      }
     }
   }
 
