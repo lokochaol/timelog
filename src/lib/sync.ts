@@ -7,7 +7,7 @@ import { SHORT_MS, type Entry, type Running, type Settings } from './types';
  * tl=1 で本アプリの予定、tlRunning=1 なら記録中。
  * ほかの端末はこの印の付いた予定を読んで、記録をそろえる。
  */
-export type AppProps = { tl: '1'; tlRunning: '0' | '1' };
+export type AppProps = { tl: '1'; tlRunning: '0' | '1'; tlEdited: string };
 
 export type EventBody = {
   summary: string;
@@ -28,6 +28,8 @@ export type RemoteEvent = {
   place: string | null;
   start: number;
   end: number;
+  /** 最後に変えた時刻（本アプリが書いた時刻。消された予定は消された時刻） */
+  edited: number;
 };
 
 export interface CalendarApi {
@@ -62,16 +64,17 @@ export function eventBody(e: Entry, s: Settings): EventBody {
     start: { dateTime: new Date(e.start).toISOString() },
     end: { dateTime: new Date(e.end).toISOString() },
   };
-  if (e.memo.trim()) body.description = e.memo.trim();
-  if (e.place) body.location = e.place;
-  body.extendedProperties = { private: { tl: '1', tlRunning: '0' } };
+  // 空でも送る（送らないと、上書きした時に前のメモ・場所が残る）
+  body.description = e.memo.trim();
+  body.location = e.place ?? '';
+  body.extendedProperties = { private: { tl: '1', tlRunning: '0', tlEdited: String(e.editedAt ?? e.end) } };
   return body;
 }
 
 /** 記録中の予定。終わりは今（短すぎると見えないので最低1分） */
 export function runningBody(r: Running, s: Settings, now: number): EventBody {
   const body = eventBody({ ...r, end: Math.max(now, r.start + 60_000), calendarId: null, sync: 'pending', rev: 1 }, s);
-  body.extendedProperties = { private: { tl: '1', tlRunning: '1' } };
+  body.extendedProperties = { private: { tl: '1', tlRunning: '1', tlEdited: String(r.editedAt ?? r.start) } };
   return body;
 }
 
@@ -84,6 +87,7 @@ export function nameFromSummary(summary: string | undefined): string {
 type RawEvent = {
   id: string;
   status?: string;
+  updated?: string;
   summary?: string;
   description?: string;
   location?: string;
@@ -107,9 +111,11 @@ export function parseEvent(raw: RawEvent): RemoteEvent | null {
     running: p?.tlRunning === '1',
     name: nameFromSummary(raw.summary),
     memo: raw.description ?? '',
-    place: raw.location ?? null,
+    place: raw.location || null,
     start,
     end,
+    // 消された時は消された時刻。印の無い（古い）予定は Google が付けた更新時刻
+    edited: (!cancelled && Number(p?.tlEdited)) || Date.parse(raw.updated ?? '') || 0,
   };
 }
 
@@ -117,11 +123,13 @@ export type Merged = { entries: Entry[]; running: Running | null; changed: boole
 
 /**
  * カレンダーから読んだ予定を手元の記録に合わせる。
- * - 手元で送信待ちの記録は手元を優先する（あとで送る）
+ * 端末どうしで食い違ったら、最後に変えた方（edited / editedAt が新しい方）を正にする。
  * - 送り済みの記録は、カレンダー側（ほかの端末や Google カレンダーでの編集）に合わせる
+ * - 送信待ちの記録は、カレンダー側がそれより新しく変わっていればカレンダー側に、そうでなければ手元のまま（あとで送る）
  * - 手元に無い予定は記録として足す
- * - カレンダーで消された（または見つからない）予定は、手元からも消す
- * - 記録中の予定は、手元が記録中でなければ引き継ぐ。手元の記録中がほかの端末で止められたら止める
+ * - カレンダーで消された予定は、手元の変更がそれより古ければ手元からも消す。読んだ範囲にあるはずの予定が無い時も消す
+ * - 記録中の予定は、手元が記録中でなければ引き継ぐ。名前・メモは新しい方に合わせる
+ * - 手元の記録中がほかの端末で止められた・消されたら、記録中をやめる（止めた記録は足す）
  * calendarId はいま読んだカレンダー、since は読んだ範囲の始まり。
  */
 export function mergeRemote(
@@ -135,16 +143,45 @@ export function mergeRemote(
   let changed = false;
   const seen = new Set<string>();
   const entries: Entry[] = [];
+  const differs = (r: RemoteEvent, e: Entry) =>
+    r.name !== e.name || r.memo !== e.memo.trim() || r.place !== e.place || r.start !== e.start || r.end !== e.end;
+  const fromRemote = (e: Entry, r: RemoteEvent): Entry => ({
+    ...e,
+    name: r.name,
+    memo: r.memo,
+    place: r.place,
+    start: r.start,
+    end: r.end,
+    deleted: false,
+    sync: 'synced',
+    exported: true,
+    lastError: null,
+    editedAt: r.edited,
+    rev: e.rev + 1,
+  });
 
   for (const e of local.entries) {
     const eventId = eventIdFor(e.id);
     seen.add(eventId);
     const here = (e.calendarId ?? defaultCalendarId) === calendarId;
-    if (!here || needsSync(e) || !e.exported) {
+    if (!here || !e.exported) {
       entries.push(e);
       continue;
     }
     const r = byEvent.get(eventId);
+    if (needsSync(e)) {
+      // 手元に送っていない変更（編集・削除）がある
+      const newer = r && r.edited > (e.editedAt ?? 0);
+      if (r && newer && r.cancelled) {
+        changed = true; // ほかの端末であとから消された
+      } else if (r && newer && !r.cancelled && !r.running) {
+        entries.push(fromRemote(e, r)); // ほかの端末であとから直された
+        changed = true;
+      } else {
+        entries.push(e);
+      }
+      continue;
+    }
     if (!r) {
       // 読んだ範囲にあるはずなのに無い：消された
       if (e.end > since) changed = true;
@@ -159,8 +196,8 @@ export function mergeRemote(
       entries.push(e); // 送り直す前の古い状態。手元を残す
       continue;
     }
-    if (r.name !== e.name || r.memo !== e.memo.trim() || r.place !== e.place || r.start !== e.start || r.end !== e.end) {
-      entries.push({ ...e, name: r.name, memo: r.memo, place: r.place, start: r.start, end: r.end, rev: e.rev + 1 });
+    if (differs(r, e)) {
+      entries.push(fromRemote(e, r));
       changed = true;
     } else {
       entries.push(e);
@@ -171,15 +208,18 @@ export function mergeRemote(
   const runEventId = running ? eventIdFor(running.id) : null;
   if (running && runEventId) {
     const r = byEvent.get(runEventId);
-    if (running.pushed && !running.dirty && (!r || r.cancelled || !r.running)) {
-      // ほかの端末で止められた・消された。止めた記録は下で足す
-      running = null;
+    // ほかの端末で止められた（止めるのは名前・メモの編集より優先）・消された
+    const stoppedElsewhere = running.pushed && r && !r.cancelled && !r.running;
+    const deletedElsewhere = running.pushed && (r ? r.cancelled && r.edited > (running.editedAt ?? 0) : !running.dirty);
+    if (stoppedElsewhere || deletedElsewhere) {
+      running = null; // 止めた記録は下で足す
       changed = true;
     } else {
       seen.add(runEventId);
-      // ほかの端末で直した名前・メモ・場所に合わせる（手元に送っていない変更があれば手元を優先）
-      if (r && r.running && !r.cancelled && !running.dirty && (r.name !== running.name || r.memo !== running.memo.trim() || r.place !== running.place)) {
-        running = { ...running, name: r.name, memo: r.memo, place: r.place, placeStatus: r.place ? 'done' : running.placeStatus, pushed: true };
+      // 名前・メモ・場所は、新しい方に合わせる（手元に送っていない変更があって、それが新しければ手元）
+      const take = r && r.running && !r.cancelled && (!running.dirty || r.edited > (running.editedAt ?? 0));
+      if (take && (r.name !== running.name || r.memo !== running.memo.trim() || r.place !== running.place || running.dirty)) {
+        running = { ...running, name: r.name, memo: r.memo, place: r.place, placeStatus: r.place ? 'done' : running.placeStatus, pushed: true, dirty: false, editedAt: r.edited };
         changed = true;
       }
     }
@@ -200,6 +240,7 @@ export function mergeRemote(
           placeStatus: r.place ? 'done' : 'off',
           pushed: true,
           calendarId,
+          editedAt: r.edited,
         };
         changed = true;
       }
@@ -216,6 +257,7 @@ export function mergeRemote(
       sync: 'synced',
       exported: true,
       rev: 1,
+      editedAt: r.edited,
     });
     changed = true;
   }

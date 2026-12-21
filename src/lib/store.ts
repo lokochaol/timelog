@@ -81,7 +81,7 @@ export function retarget(from: string, to: string): void {
 
 /** 記録中の内容を変える。ほかの端末にも見えるよう、記録中の予定を送り直す印を付ける */
 export function updateRunning(patch: Partial<Running>): void {
-  setState((s) => (s.running ? { ...s, running: { ...s.running, dirty: true, ...patch } } : s));
+  setState((s) => (s.running ? { ...s, running: { ...s.running, dirty: true, editedAt: Date.now(), ...patch } } : s));
 }
 
 /** 記録を編集する。カレンダーへ送り直すため pending にする */
@@ -89,7 +89,7 @@ export function editEntry(id: string, patch: Partial<Entry>, resend = true): voi
   setState((s) => ({
     ...s,
     entries: s.entries.map((e) =>
-      e.id === id ? { ...e, ...patch, rev: e.rev + 1, ...(resend ? { sync: 'pending' as const } : {}) } : e,
+      e.id === id ? { ...e, ...patch, rev: e.rev + 1, ...(resend ? { sync: 'pending' as const, editedAt: Date.now() } : {}) } : e,
     ),
   }));
 }

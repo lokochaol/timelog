@@ -33,7 +33,7 @@ export function start(name: string): void {
   const recordPlace = s.settings.recordPlace;
   setState((st) => ({
     ...st,
-    running: { id, name: name.trim(), memo: '', start: Date.now(), place: null, placeStatus: recordPlace ? 'loading' : 'off', dirty: true },
+    running: { id, name: name.trim(), memo: '', start: Date.now(), place: null, placeStatus: recordPlace ? 'loading' : 'off', dirty: true, editedAt: Date.now() },
   }));
   if (recordPlace) void fillPlace(id);
   void syncNow();
@@ -81,6 +81,7 @@ export function stop(): StopResult | null {
     sync: 'pending',
     // 記録中の予定をもう送っていれば、それを上書き（短ければ消す）する
     exported: r.pushed || undefined,
+    editedAt: Date.now(),
     rev: 1,
   };
   setState((st) => ({ ...st, running: null, entries: [entry, ...st.entries] }));
@@ -95,8 +96,8 @@ export function undoStop(entryId: string): void {
   if (!e || st.running) return;
   setState((s) => ({
     ...s,
-    running: { id: newId(), name: e.name, memo: e.memo, start: e.start, place: e.place, placeStatus: e.place ? 'done' : 'off', dirty: true },
-    entries: s.entries.map((x) => (x.id === entryId ? { ...x, deleted: true, rev: x.rev + 1 } : x)),
+    running: { id: newId(), name: e.name, memo: e.memo, start: e.start, place: e.place, placeStatus: e.place ? 'done' : 'off', dirty: true, editedAt: Date.now() },
+    entries: s.entries.map((x) => (x.id === entryId ? { ...x, deleted: true, rev: x.rev + 1, editedAt: Date.now() } : x)),
   }));
   void syncNow();
 }

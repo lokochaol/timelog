@@ -33,6 +33,7 @@ const remote = (e: Entry, over: Partial<RemoteEvent> = {}): RemoteEvent => ({
   place: e.place,
   start: e.start,
   end: e.end,
+  edited: e.editedAt ?? now - H,
   ...over,
 });
 const merge = (entries: Entry[], running: Running | null, rs: RemoteEvent[]) => mergeRemote({ entries, running }, rs, CAL, CAL, since);
@@ -52,7 +53,11 @@ test('予定名から名前に戻す', () => {
 
 test('送る予定に同期用の印が付く', () => {
   const s = { ...defaultSettings, calendarId: CAL };
-  assert.deepEqual(eventBody(entry(), s).extendedProperties, { private: { tl: '1', tlRunning: '0' } });
+  assert.deepEqual(eventBody(entry({ editedAt: 123 }), s).extendedProperties, { private: { tl: '1', tlRunning: '0', tlEdited: '123' } });
+  // メモ・場所が空でも送る（上書きで前の値を消すため）
+  const empty = eventBody(entry({ memo: '', place: null }), s);
+  assert.equal(empty.description, '');
+  assert.equal(empty.location, '');
   const r: Running = { id: ID1, name: 'a', memo: '', start: now - 10_000, place: null, placeStatus: 'off' };
   const b = runningBody(r, s, now);
   assert.equal(b.extendedProperties?.private.tlRunning, '1');
@@ -67,9 +72,13 @@ test('Calendar API の予定を読む', () => {
     location: '渋谷区',
     start: { dateTime: '2026-12-21T01:00:00Z' },
     end: { dateTime: '2026-12-21T02:00:00Z' },
-    extendedProperties: { private: { tl: '1', tlRunning: '0' } },
+    extendedProperties: { private: { tl: '1', tlRunning: '0', tlEdited: '1797800000000' } },
   });
-  assert.deepEqual(e, { eventId: 'tlabc', cancelled: false, running: false, name: '読書', memo: 'メモ', place: '渋谷区', start: Date.UTC(2026, 11, 21, 1), end: Date.UTC(2026, 11, 21, 2) });
+  assert.deepEqual(e, { eventId: 'tlabc', cancelled: false, running: false, name: '読書', memo: 'メモ', place: '渋谷区', start: Date.UTC(2026, 11, 21, 1), end: Date.UTC(2026, 11, 21, 2), edited: 1797800000000 });
+  // 場所が空文字なら null
+  assert.equal(parseEvent({ id: 'x', location: '', start: { dateTime: '2026-12-21T01:00:00Z' }, end: { dateTime: '2026-12-21T02:00:00Z' }, extendedProperties: { private: { tl: '1' } } })?.place, null);
+  // 消された予定は消された時刻
+  assert.equal(parseEvent({ id: 'x', status: 'cancelled', updated: '2026-12-21T03:00:00Z' })?.edited, Date.UTC(2026, 11, 21, 3));
   assert.equal(parseEvent({ id: 'x', summary: 'ほかの予定', start: { dateTime: '2026-12-21T01:00:00Z' }, end: { dateTime: '2026-12-21T02:00:00Z' } }), null);
   assert.equal(parseEvent({ id: 'x', status: 'cancelled' })?.cancelled, true);
 });
@@ -98,11 +107,11 @@ test('ほかの端末・Google カレンダーでの編集に合わせる', () =
 });
 
 test('送信待ちの記録は手元を優先する', () => {
-  const local = entry({ sync: 'pending', name: '手元で直した' });
+  const local = entry({ sync: 'pending', name: '手元で直した', editedAt: now });
   const m = merge([local], null, [remote(entry(), { name: '古い' })]);
   assert.equal(m.entries[0].name, '手元で直した');
   // 消した記録も、送るまでは残す
-  const del = merge([entry({ deleted: true })], null, [remote(entry())]);
+  const del = merge([entry({ deleted: true, editedAt: now })], null, [remote(entry())]);
   assert.equal(del.entries.length, 1);
 });
 
@@ -149,7 +158,7 @@ test('ほかの端末で止められたら、記録中をやめて記録にす�
 });
 
 test('手元で止めて送る前なら、カレンダーの記録中は無視する', () => {
-  const stopped = entry({ sync: 'pending' });
+  const stopped = entry({ sync: 'pending', editedAt: now });
   const m = merge([stopped], null, [remote(stopped, { running: true })]);
   assert.equal(m.running, null);
   assert.equal(m.entries.length, 1);
@@ -168,8 +177,8 @@ test('記録中の名前・メモ・場所を、ほかの端末に合わせる',
 });
 
 test('記録中に手元で直して送る前なら、手元を優先する', () => {
-  const mine: Running = { id: ID1, name: '手元の名前', memo: '手元のメモ', start: now - H, place: null, placeStatus: 'off', pushed: true, dirty: true, calendarId: CAL };
-  const m = merge([], mine, [remote(entry(), { running: true, name: '古い', memo: '古い' })]);
+  const mine: Running = { id: ID1, name: '手元の名前', memo: '手元のメモ', start: now - H, place: null, placeStatus: 'off', pushed: true, dirty: true, editedAt: now, calendarId: CAL };
+  const m = merge([], mine, [remote(entry(), { running: true, name: '古い', memo: '古い', edited: now - 60_000 })]);
   assert.equal(m.running?.name, '手元の名前');
   assert.equal(m.running?.memo, '手元のメモ');
 });
@@ -179,4 +188,53 @@ test('記録中のメモの前後の空白の違いだけなら変えない', ()
   const m = merge([], mine, [remote(entry(), { running: true, name: '読書', memo: '3章まで' })]);
   assert.equal(m.changed, false);
   assert.equal(m.running?.memo, '3章まで\n');
+});
+
+test('送信待ちでも、ほかの端末であとから直された記録はそちらに合わせる', () => {
+  const local = entry({ sync: 'pending', memo: '古い手元のメモ', editedAt: now - 10 * 60_000 });
+  const m = merge([local], null, [remote(entry(), { memo: '新しいメモ', edited: now - 60_000 })]);
+  assert.equal(m.entries[0].memo, '新しいメモ');
+  assert.equal(m.entries[0].sync, 'synced');
+  assert.equal(m.changed, true);
+});
+
+test('送信待ちの手元の方が新しければ手元のまま', () => {
+  const local = entry({ sync: 'pending', memo: '新しい手元のメモ', editedAt: now - 60_000 });
+  const m = merge([local], null, [remote(entry(), { memo: '古いメモ', edited: now - 10 * 60_000 })]);
+  assert.equal(m.entries[0].memo, '新しい手元のメモ');
+  assert.equal(m.entries[0].sync, 'pending');
+});
+
+test('メモを消したのがほかの端末なら、手元のメモも消える', () => {
+  const m = merge([entry({ memo: '3章まで' })], null, [remote(entry(), { memo: '', edited: now })]);
+  assert.equal(m.entries[0].memo, '');
+});
+
+test('手元で消したあとに、ほかの端末で直されていたら直された方を残す', () => {
+  const del = entry({ deleted: true, sync: 'pending', editedAt: now - 10 * 60_000 });
+  const m = merge([del], null, [remote(entry(), { memo: 'あとで直した', edited: now - 60_000 })]);
+  assert.equal(m.entries.length, 1);
+  assert.equal(m.entries[0].deleted, false);
+  assert.equal(m.entries[0].memo, 'あとで直した');
+});
+
+test('手元で直したあとに、ほかの端末で消されていたら消す', () => {
+  const edited = entry({ sync: 'pending', memo: '直した', editedAt: now - 10 * 60_000 });
+  assert.equal(merge([edited], null, [remote(entry(), { cancelled: true, edited: now - 60_000 })]).entries.length, 0);
+  // 手元の編集の方が新しければ残す（送ると元に戻る）
+  const later = entry({ sync: 'pending', memo: '直した', editedAt: now - 60_000 });
+  assert.equal(merge([later], null, [remote(entry(), { cancelled: true, edited: now - 10 * 60_000 })]).entries.length, 1);
+});
+
+test('記録中のメモ：送る前の手元の変更より、ほかの端末の変更が新しければそちら', () => {
+  const mine: Running = { id: ID1, name: '読書', memo: '古い', start: now - H, place: null, placeStatus: 'off', pushed: true, dirty: true, editedAt: now - 30_000, calendarId: CAL };
+  const m = merge([], mine, [remote(entry(), { running: true, memo: '新しい', edited: now - 5_000 })]);
+  assert.equal(m.running?.memo, '新しい');
+  assert.equal(m.running?.dirty, false);
+});
+
+test('記録中のメモを消したのがほかの端末なら、手元も消える', () => {
+  const mine: Running = { id: ID1, name: '読書', memo: '3章まで', start: now - H, place: null, placeStatus: 'off', pushed: true, editedAt: now - 30_000, calendarId: CAL };
+  const m = merge([], mine, [remote(entry(), { running: true, memo: '', edited: now - 5_000 })]);
+  assert.equal(m.running?.memo, '');
 });

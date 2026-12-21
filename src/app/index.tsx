@@ -189,13 +189,14 @@ function Recording({ onStopped }: { onStopped: (r: { entry: Entry; online: boole
   const layout = useLayout();
   const [memo, setMemo] = useState(r.memo);
   const memoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const memoFocused = useRef(false);
-  // ほかの端末でメモが直されたら、入力中でなければ合わせる
+  const lastTyped = useRef(0);
+  // ほかの端末でメモが直されたら合わせる。打っている最中（最後の入力から2秒）は待つ
   useEffect(() => {
-    if (!memoFocused.current && !memoTimer.current) setMemo(r.memo);
-  }, [r.memo]);
+    if (memo !== r.memo && !memoTimer.current && now - lastTyped.current > 2000) setMemo(r.memo);
+  }, [r.memo, now, memo]);
 
   const onMemo = (v: string) => {
+    lastTyped.current = Date.now();
     setMemo(v);
     if (memoTimer.current) clearTimeout(memoTimer.current);
     memoTimer.current = setTimeout(() => {
@@ -256,11 +257,6 @@ function Recording({ onStopped }: { onStopped: (r: { entry: Entry; online: boole
     <TextInput
       value={memo}
       onChangeText={onMemo}
-      onFocus={() => (memoFocused.current = true)}
-      onBlur={() => {
-        memoFocused.current = false;
-        if (!memoTimer.current) setMemo(r.memo); // 入力中にほかの端末で直された分に合わせる
-      }}
       multiline
       placeholder={t.memoPlaceholder}
       placeholderTextColor={C.ph}
