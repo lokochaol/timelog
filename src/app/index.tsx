@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { getSyncStatus, start, stop, subscribeSync, undoStop } from '../lib/engine';
+import { editRunning, getSyncStatus, start, stop, subscribeSync, undoStop } from '../lib/engine';
 import { clock, dayKey, dayLabel, dur, hm, total, uses24h } from '../lib/format';
 import { S } from '../lib/strings';
 import { updateRunning, useAppState } from '../lib/store';
@@ -189,11 +189,19 @@ function Recording({ onStopped }: { onStopped: (r: { entry: Entry; online: boole
   const layout = useLayout();
   const [memo, setMemo] = useState(r.memo);
   const memoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const memoFocused = useRef(false);
+  // ほかの端末でメモが直されたら、入力中でなければ合わせる
+  useEffect(() => {
+    if (!memoFocused.current && !memoTimer.current) setMemo(r.memo);
+  }, [r.memo]);
 
   const onMemo = (v: string) => {
     setMemo(v);
     if (memoTimer.current) clearTimeout(memoTimer.current);
-    memoTimer.current = setTimeout(() => updateRunning({ memo: v }), 300);
+    memoTimer.current = setTimeout(() => {
+      memoTimer.current = null;
+      editRunning({ memo: v });
+    }, 300);
   };
   const onStop = () => {
     if (memoTimer.current) clearTimeout(memoTimer.current);
@@ -208,7 +216,7 @@ function Recording({ onStopped }: { onStopped: (r: { entry: Entry; online: boole
   const name = renaming ? (
     <TextInput
       value={r.name}
-      onChangeText={(v) => updateRunning({ name: v })}
+      onChangeText={(v) => editRunning({ name: v })}
       autoFocus
       onSubmitEditing={() => setRenaming(false)}
       style={[st.field, { marginTop: 4 }]}
@@ -248,6 +256,11 @@ function Recording({ onStopped }: { onStopped: (r: { entry: Entry; online: boole
     <TextInput
       value={memo}
       onChangeText={onMemo}
+      onFocus={() => (memoFocused.current = true)}
+      onBlur={() => {
+        memoFocused.current = false;
+        if (!memoTimer.current) setMemo(r.memo); // 入力中にほかの端末で直された分に合わせる
+      }}
       multiline
       placeholder={t.memoPlaceholder}
       placeholderTextColor={C.ph}

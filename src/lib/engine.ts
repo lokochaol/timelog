@@ -7,6 +7,7 @@ import { dropToken, getToken } from './googleAuth';
 import { newId } from './id';
 import { currentCoords, placeName } from './location';
 import { editEntry, getState, retarget, setState, updateRunning, updateSettings } from './store';
+import type { Running } from './types';
 import { AuthError, OfflineError, applyResults, localResults, mergeRemote, needsSync, runningBody, syncEntries, type SyncResult } from './sync';
 import type { Entry } from './types';
 
@@ -52,6 +53,14 @@ async function fillPlace(id: string) {
   } catch {
     apply({ place: null, pendingCoords: coords });
   }
+}
+
+/** 記録中の名前・メモを変える。少し待ってから、ほかの端末にも送る */
+let editTimer: ReturnType<typeof setTimeout> | null = null;
+export function editRunning(patch: Partial<Pick<Running, 'name' | 'memo'>>): void {
+  updateRunning(patch);
+  if (editTimer) clearTimeout(editTimer);
+  editTimer = setTimeout(() => void syncNow(), 1500);
 }
 
 export type StopResult = { entry: Entry; online: boolean };
@@ -126,6 +135,8 @@ async function resolvePlaces() {
 
 /** ほかの端末の変更を読みにいく間隔 */
 const PULL_EVERY = 30_000;
+/** 記録中は、名前・メモの変更が早く届くよう短くする */
+const PULL_EVERY_RUNNING = 10_000;
 /** 読む範囲（これより前に終わった記録はそろえない） */
 export const PULL_DAYS = 30;
 let lastPull = 0;
@@ -141,7 +152,8 @@ async function syncOnce() {
   const st = getState();
   const pushEntries = st.entries.some((e) => needsSync(e) || e.pendingCoords);
   const pushRunning = !!st.running?.dirty;
-  const pull = !!st.settings.calendarId && (pullSoon || Date.now() - lastPull > PULL_EVERY);
+  const every = st.running ? PULL_EVERY_RUNNING : PULL_EVERY;
+  const pull = !!st.settings.calendarId && (pullSoon || Date.now() - lastPull > every);
   if (!pushEntries && !pushRunning && !pull) return;
   setStatus({ busy: true });
   try {
@@ -272,7 +284,7 @@ export function startSyncLoop(): void {
   // 前面にある間は、送信待ちを送り、ほかの端末の変更を読む
   setInterval(() => {
     if (AppState.currentState === 'active' || AppState.currentState == null) void syncNow();
-  }, PULL_EVERY);
+  }, PULL_EVERY_RUNNING);
   tagOldEntries();
   void pullNow();
 }

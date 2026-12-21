@@ -154,3 +154,29 @@ test('手元で止めて送る前なら、カレンダーの記録中は無視�
   assert.equal(m.running, null);
   assert.equal(m.entries.length, 1);
 });
+
+test('記録中の名前・メモ・場所を、ほかの端末に合わせる', () => {
+  const mine: Running = { id: ID1, name: '読書', memo: '', start: now - H, place: null, placeStatus: 'off', pushed: true, calendarId: CAL };
+  const r = remote(entry(), { running: true, name: '読書（小説）', memo: '3章まで', place: '渋谷区' });
+  const m = merge([], mine, [r]);
+  assert.equal(m.changed, true);
+  assert.equal(m.running?.id, ID1);
+  assert.equal(m.running?.name, '読書（小説）');
+  assert.equal(m.running?.memo, '3章まで');
+  assert.equal(m.running?.place, '渋谷区');
+  assert.equal(m.entries.length, 0);
+});
+
+test('記録中に手元で直して送る前なら、手元を優先する', () => {
+  const mine: Running = { id: ID1, name: '手元の名前', memo: '手元のメモ', start: now - H, place: null, placeStatus: 'off', pushed: true, dirty: true, calendarId: CAL };
+  const m = merge([], mine, [remote(entry(), { running: true, name: '古い', memo: '古い' })]);
+  assert.equal(m.running?.name, '手元の名前');
+  assert.equal(m.running?.memo, '手元のメモ');
+});
+
+test('記録中のメモの前後の空白の違いだけなら変えない', () => {
+  const mine: Running = { id: ID1, name: '読書', memo: '3章まで\n', start: now - H, place: null, placeStatus: 'off', pushed: true, calendarId: CAL };
+  const m = merge([], mine, [remote(entry(), { running: true, name: '読書', memo: '3章まで' })]);
+  assert.equal(m.changed, false);
+  assert.equal(m.running?.memo, '3章まで\n');
+});
