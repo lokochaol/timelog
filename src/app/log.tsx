@@ -6,7 +6,7 @@ import { deleteEntry, editEntry, useAppState } from '../lib/store';
 import { needsSync } from '../lib/sync';
 import { S } from '../lib/strings';
 import type { Entry } from '../lib/types';
-import { Page } from '../ui/Page';
+import { Page, useLayout } from '../ui/Page';
 import { B, Bar, Btn, Dot, Label, M, MB, T, Tag, Toast, type PS } from '../ui/ui';
 import { C, F } from '../ui/theme';
 
@@ -16,6 +16,7 @@ export default function Log() {
   const sync = useSyncExternalStore(subscribeSync, getSyncStatus, getSyncStatus);
   const [editing, setEditing] = useState<Entry | null>(null);
   const t = S();
+  const wide = useLayout() === 'wide';
 
   const days = useMemo(() => {
     const map = new Map<string, Entry[]>();
@@ -48,9 +49,16 @@ export default function Log() {
     ) : null;
 
   return (
-    <Page footer={footer}>
-      <Bar />
+    <Page header={<Bar />} footer={footer} full>
       {days.length === 0 && <T style={st.muted}>{t.noRecords}</T>}
+      {wide && days.length > 0 && (
+        <View style={st.thead}>
+          <MB style={[st.th, st.colTime, !uses24h() && st.num12]}>TIME</MB>
+          <MB style={[st.th, st.colName]}>TASK</MB>
+          <MB style={[st.th, st.colPlace]}>PLACE</MB>
+          <MB style={[st.th, st.colDur]}>DURATION</MB>
+        </View>
+      )}
       {days.map((list) => (
         <View key={dayKey(list[0].start)} style={{ marginBottom: 20 }}>
           <View style={st.dayRow}>
@@ -58,27 +66,33 @@ export default function Log() {
             <M style={st.mutedSmall}>{total(list.reduce((t, e) => t + e.end - e.start, 0))}</M>
           </View>
           {list.map((e) => (
-            <Pressable key={e.id} onPress={() => setEditing(e)} style={({ hovered }: PS) => [st.tr, hovered && { backgroundColor: '#fffbe6' }]}>
-              <M style={[st.num, !uses24h() && st.num12]}>{hm(e.start)}</M>
-              <View style={{ flex: 1 }}>
+            <Pressable key={e.id} onPress={() => setEditing(e)} style={({ hovered }: PS) => [st.tr, (hovered || editing?.id === e.id) && { backgroundColor: '#fffbe6' }]}>
+              <M style={[st.num, wide && st.colTime, !uses24h() && st.num12]}>{hm(e.start)}</M>
+              <View style={wide ? st.colName : { flex: 1 }}>
                 <View style={st.nameRow}>
                   <T style={st.name}>{e.name || t.untitled}</T>
                   {needsSync(e) && <Tag red>{t.pending}</Tag>}
                   {e.sync === 'skipped' && skipShort && <T style={st.mutedSmall}>{t.underFive}</T>}
                 </View>
-                {e.place ? <T style={st.place}>{e.place}</T> : null}
+                {!wide && e.place ? <T style={st.place}>{e.place}</T> : null}
+                {wide && e.memo ? (
+                  <T style={st.place} numberOfLines={1}>
+                    {e.memo}
+                  </T>
+                ) : null}
               </View>
-              <M style={st.num}>{dur(e.end - e.start)}</M>
+              {wide && <T style={[st.name, st.colPlace, { color: C.muted }]}>{e.place ?? '—'}</T>}
+              <M style={[st.num, wide && st.colDur]}>{dur(e.end - e.start)}</M>
             </Pressable>
           ))}
         </View>
       ))}
-      {editing && <EditSheet entry={editing} onClose={() => setEditing(null)} />}
+      {editing && <EditSheet key={editing.id} entry={editing} panel={wide} onClose={() => setEditing(null)} />}
     </Page>
   );
 }
 
-function EditSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+function EditSheet({ entry, onClose, panel }: { entry: Entry; onClose: () => void; panel?: boolean }) {
   const t = S();
   const [name, setName] = useState(entry.name);
   const [memo, setMemo] = useState(entry.memo);
@@ -105,9 +119,9 @@ function EditSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel={t.close} />
-      <View style={st.sheet}>
-        <View style={st.sheetInner}>
+      <Pressable style={[st.backdrop, panel && st.backdropPanel]} onPress={onClose} accessibilityLabel={t.close} />
+      <View style={panel ? st.panel : st.sheet}>
+        <View style={[st.sheetInner, panel && st.panelInner]}>
           <View style={st.sheetHead}>
             <Label>{t.editRecord}</Label>
             <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.close}>
@@ -168,6 +182,16 @@ const st = StyleSheet.create({
   toastText: { fontSize: 13, lineHeight: 20, flex: 1 },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(255,255,255,0.75)' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.bg, borderTopWidth: 2, borderTopColor: C.fg },
+  // 広い画面では右から出るパネル
+  backdropPanel: { backgroundColor: 'rgba(255,255,255,0.5)' },
+  panel: { position: 'absolute', top: 0, right: 0, bottom: 0, width: 440, maxWidth: '100%', backgroundColor: C.bg, borderLeftWidth: 2, borderLeftColor: C.fg },
+  panelInner: { padding: 24, paddingTop: 28 },
+  thead: { flexDirection: 'row', gap: 10, paddingBottom: 6, marginBottom: 8, borderBottomWidth: 2, borderBottomColor: C.fg },
+  th: { fontSize: 11, letterSpacing: 0.9, lineHeight: 16 },
+  colTime: { width: 52 },
+  colName: { flex: 3, minWidth: 0 },
+  colPlace: { flex: 2, minWidth: 0 },
+  colDur: { width: 72, textAlign: 'right' },
   sheetInner: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: 16, paddingBottom: 32 },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   kv: { borderTopWidth: 1, borderTopColor: C.fg },
