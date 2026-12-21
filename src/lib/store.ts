@@ -79,8 +79,9 @@ export function retarget(from: string, to: string): void {
   }));
 }
 
+/** 記録中の内容を変える。ほかの端末にも見えるよう、記録中の予定を送り直す印を付ける */
 export function updateRunning(patch: Partial<Running>): void {
-  setState((s) => (s.running ? { ...s, running: { ...s.running, ...patch } } : s));
+  setState((s) => (s.running ? { ...s, running: { ...s.running, dirty: true, ...patch } } : s));
 }
 
 /** 記録を編集する。カレンダーへ送り直すため pending にする */

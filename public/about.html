@@ -97,6 +97,7 @@
     <tr><th>MEMO</th><td>記録中にメモを書き足せます。予定の説明欄に入ります。</td></tr>
     <tr><th>PLACE</th><td>START を押した時に1回だけ位置を取り、「渋谷区神南一丁目」のように町名・丁目まで残します。番地や座標は残さず、バックグラウンドでも取りません。</td></tr>
     <tr><th>OFFLINE</th><td>電波がない時は端末に残し、つながった時に自動で送ります。</td></tr>
+    <tr><th>SYNC</th><td>同じ Google アカウントでログインした iPhone・PC などで、記録と記録中のタイマーがそろいます。</td></tr>
     <tr><th>EDIT</th><td>あとから時刻・名前・メモを直すと、カレンダーの予定も直ります。消すと予定も消えます。</td></tr>
   </table>
 
@@ -125,9 +126,10 @@
       <li>Add a memo while recording (saved as the event description).</li>
       <li>Records where you started, down to the neighborhood. No street address or coordinates are kept, and location is never read in the background.</li>
       <li>Works offline: records wait on your device and upload automatically when you're back online.</li>
+      <li>Syncs across devices: phones and browsers signed in to the same Google account share your records and the running timer.</li>
       <li>Edit or delete a record later and the calendar event follows.</li>
     </ul>
-    <p><strong>Google data.</strong> TIME LOG. requests three scopes: <code>calendar.app.created</code> to create the “TIME LOG.” calendar it writes to, <code>calendar.calendarlist.readonly</code> to let you pick another writable calendar instead, and <code>calendar.events</code> to create, update and delete the events it creates from your records. It reads no other Google data, and your records are stored on your device, not on our servers. See the <a href="/privacy#en">Privacy Policy</a>.</p>
+    <p><strong>Google data.</strong> TIME LOG. requests three scopes: <code>calendar.app.created</code> to create the “TIME LOG.” calendar it writes to, <code>calendar.calendarlist.readonly</code> to let you pick another writable calendar instead, and <code>calendar.events</code> to create, update, delete and read back the events it creates from your records (reading keeps your devices in step). It reads no other Google data, and your records are stored on your device, not on our servers. See the <a href="/privacy#en">Privacy Policy</a>.</p>
     <p><strong>Platforms.</strong> Web (<a href="/">open the app</a>), iPhone (in testing — <a href="https://testflight.apple.com/join/7fWyUgJu">join on TestFlight</a>), Android (coming).</p>
   </section>
 

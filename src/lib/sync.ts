@@ -1,6 +1,13 @@
-import { eventIdFor } from './eventId';
-import { S } from './strings';
-import { SHORT_MS, type Entry, type Settings } from './types';
+import { entryIdFor, eventIdFor } from './eventId';
+import { S, stringsFor } from './strings';
+import { SHORT_MS, type Entry, type Running, type Settings } from './types';
+
+/**
+ * 本アプリが書いた予定に付ける見えない印（extendedProperties.private）。
+ * tl=1 で本アプリの予定、tlRunning=1 なら記録中。
+ * ほかの端末はこの印の付いた予定を読んで、記録をそろえる。
+ */
+export type AppProps = { tl: '1'; tlRunning: '0' | '1' };
 
 export type EventBody = {
   summary: string;
@@ -8,6 +15,19 @@ export type EventBody = {
   location?: string;
   start: { dateTime: string };
   end: { dateTime: string };
+  extendedProperties?: { private: AppProps };
+};
+
+/** カレンダーから読んだ、本アプリの予定 */
+export type RemoteEvent = {
+  eventId: string;
+  cancelled: boolean;
+  running: boolean;
+  name: string;
+  memo: string;
+  place: string | null;
+  start: number;
+  end: number;
 };
 
 export interface CalendarApi {
@@ -16,6 +36,9 @@ export interface CalendarApi {
   /** 予定を消す。無ければ何もしない */
   remove(calendarId: string, eventId: string): Promise<void>;
 }
+
+/** 予定の一覧を読む（本アプリの予定だけ。消された予定も cancelled で返す） */
+export type ListEvents = (calendarId: string, timeMin: number) => Promise<RemoteEvent[]>;
 
 export class AuthError extends Error {}
 export class OfflineError extends Error {}
@@ -41,8 +64,159 @@ export function eventBody(e: Entry, s: Settings): EventBody {
   };
   if (e.memo.trim()) body.description = e.memo.trim();
   if (e.place) body.location = e.place;
+  body.extendedProperties = { private: { tl: '1', tlRunning: '0' } };
   return body;
 }
+
+/** 記録中の予定。終わりは今（短すぎると見えないので最低1分） */
+export function runningBody(r: Running, s: Settings, now: number): EventBody {
+  const body = eventBody({ ...r, end: Math.max(now, r.start + 60_000), calendarId: null, sync: 'pending', rev: 1 }, s);
+  body.extendedProperties = { private: { tl: '1', tlRunning: '1' } };
+  return body;
+}
+
+/** 予定名から記録の名前に戻す（[LOG] を外し、「名前なし」は空に） */
+export function nameFromSummary(summary: string | undefined): string {
+  const n = (summary ?? '').replace(/^\[LOG\] /, '');
+  return n === stringsFor('ja').untitled || n === stringsFor('en').untitled ? '' : n;
+}
+
+type RawEvent = {
+  id: string;
+  status?: string;
+  summary?: string;
+  description?: string;
+  location?: string;
+  start?: { dateTime?: string };
+  end?: { dateTime?: string };
+  extendedProperties?: { private?: Partial<Record<string, string>> };
+};
+
+/** Calendar API の予定を RemoteEvent にする。本アプリの予定でなければ null */
+export function parseEvent(raw: RawEvent): RemoteEvent | null {
+  const cancelled = raw.status === 'cancelled';
+  const p = raw.extendedProperties?.private;
+  // 消された予定は id と status しか返らないことがある
+  if (!cancelled && p?.tl !== '1') return null;
+  const start = Date.parse(raw.start?.dateTime ?? '');
+  const end = Date.parse(raw.end?.dateTime ?? '');
+  if (!cancelled && (Number.isNaN(start) || Number.isNaN(end))) return null;
+  return {
+    eventId: raw.id,
+    cancelled,
+    running: p?.tlRunning === '1',
+    name: nameFromSummary(raw.summary),
+    memo: raw.description ?? '',
+    place: raw.location ?? null,
+    start,
+    end,
+  };
+}
+
+export type Merged = { entries: Entry[]; running: Running | null; changed: boolean };
+
+/**
+ * カレンダーから読んだ予定を手元の記録に合わせる。
+ * - 手元で送信待ちの記録は手元を優先する（あとで送る）
+ * - 送り済みの記録は、カレンダー側（ほかの端末や Google カレンダーでの編集）に合わせる
+ * - 手元に無い予定は記録として足す
+ * - カレンダーで消された（または見つからない）予定は、手元からも消す
+ * - 記録中の予定は、手元が記録中でなければ引き継ぐ。手元の記録中がほかの端末で止められたら止める
+ * calendarId はいま読んだカレンダー、since は読んだ範囲の始まり。
+ */
+export function mergeRemote(
+  local: { entries: Entry[]; running: Running | null },
+  remote: RemoteEvent[],
+  calendarId: string,
+  defaultCalendarId: string | null,
+  since: number,
+): Merged {
+  const byEvent = new Map(remote.map((r) => [r.eventId, r]));
+  let changed = false;
+  const seen = new Set<string>();
+  const entries: Entry[] = [];
+
+  for (const e of local.entries) {
+    const eventId = eventIdFor(e.id);
+    seen.add(eventId);
+    const here = (e.calendarId ?? defaultCalendarId) === calendarId;
+    if (!here || needsSync(e) || !e.exported) {
+      entries.push(e);
+      continue;
+    }
+    const r = byEvent.get(eventId);
+    if (!r) {
+      // 読んだ範囲にあるはずなのに無い：消された
+      if (e.end > since) changed = true;
+      else entries.push(e);
+      continue;
+    }
+    if (r.cancelled) {
+      changed = true;
+      continue;
+    }
+    if (r.running) {
+      entries.push(e); // 送り直す前の古い状態。手元を残す
+      continue;
+    }
+    if (r.name !== e.name || r.memo !== e.memo.trim() || r.place !== e.place || r.start !== e.start || r.end !== e.end) {
+      entries.push({ ...e, name: r.name, memo: r.memo, place: r.place, start: r.start, end: r.end, rev: e.rev + 1 });
+      changed = true;
+    } else {
+      entries.push(e);
+    }
+  }
+
+  let running = local.running;
+  const runEventId = running ? eventIdFor(running.id) : null;
+  if (running && runEventId) {
+    const r = byEvent.get(runEventId);
+    if (running.pushed && !running.dirty && (!r || r.cancelled || !r.running)) {
+      // ほかの端末で止められた・消された。止めた記録は下で足す
+      running = null;
+      changed = true;
+    } else {
+      seen.add(runEventId);
+    }
+  }
+
+  for (const r of remote) {
+    if (r.cancelled || seen.has(r.eventId)) continue;
+    const id = entryIdFor(r.eventId);
+    if (!id) continue;
+    if (r.running) {
+      if (!running) {
+        running = {
+          id,
+          name: r.name,
+          memo: r.memo,
+          start: r.start,
+          place: r.place,
+          placeStatus: r.place ? 'done' : 'off',
+          pushed: true,
+          calendarId,
+        };
+        changed = true;
+      }
+      continue;
+    }
+    entries.push({
+      id,
+      name: r.name,
+      memo: r.memo,
+      place: r.place,
+      start: r.start,
+      end: r.end,
+      calendarId,
+      sync: 'synced',
+      exported: true,
+      rev: 1,
+    });
+    changed = true;
+  }
+  return { entries, running, changed };
+}
+
 
 /**
  * 送っていない記録をカレンダーに送る。

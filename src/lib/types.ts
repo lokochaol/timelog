@@ -32,6 +32,12 @@ export type Running = {
   place: string | null;
   pendingCoords?: Coords | null;
   placeStatus: 'off' | 'loading' | 'done' | 'failed';
+  /** カレンダーに記録中の予定がある（ほかの端末から見える） */
+  pushed?: boolean;
+  /** 記録中の予定に送っていない変更がある */
+  dirty?: boolean;
+  /** 記録中の予定を送ったカレンダー */
+  calendarId?: string | null;
 };
 
 export type Coords = { lat: number; lon: number };
@@ -43,6 +49,8 @@ export type Settings = {
   recordPlace: boolean;
   prefix: boolean;
   skipShort: boolean;
+  /** 同期用の印を付けて送り直したか（同期を入れる前の記録のため、一度だけ） */
+  tagged?: boolean;
 };
 
 export type State = {

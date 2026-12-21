@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { APP_CALENDAR, ScopeError, createAppCalendarOnce, findAppCalendar, listCalendars, type CalendarItem } from '../lib/calendar';
 import { googleConfigured } from '../lib/config';
-import { syncNow } from '../lib/engine';
+import { pullNow, syncNow } from '../lib/engine';
 import { getToken, prepareSignIn, signIn, signOut } from '../lib/googleAuth';
 import { getState, retarget, updateSettings, useAppState } from '../lib/store';
 import { S } from '../lib/strings';
@@ -22,7 +22,7 @@ export function CalendarSetup() {
 
   const pick = useCallback((c: CalendarItem) => {
     updateSettings({ calendarId: c.id, calendarName: c.primary ? S().primary : c.summary });
-    void syncNow();
+    void pullNow();
   }, []);
 
   /** 「TIME LOG.」カレンダーを作って書き出し先にする。replace は消された前の「TIME LOG.」 */
