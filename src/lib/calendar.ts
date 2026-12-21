@@ -112,7 +112,7 @@ export function listEvents(token: string): ListEvents {
         singleEvents: 'true',
         timeMin: new Date(timeMin).toISOString(),
         maxResults: '250',
-        fields: 'nextPageToken,items(id,status,summary,description,location,start,end,extendedProperties)',
+        fields: 'nextPageToken,items(id,status,updated,summary,description,location,start,end,extendedProperties)',
       });
       if (pageToken) q.set('pageToken', pageToken);
       const res = await call(token, 'GET', `/calendars/${encodeURIComponent(calendarId)}/events?${q}`);

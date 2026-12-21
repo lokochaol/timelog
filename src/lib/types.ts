@@ -21,6 +21,8 @@ export type Entry = {
   /** 編集のたびに増える。送信中に編集されたら送り直すため */
   rev: number;
   lastError?: string | null;
+  /** 最後に変えた時刻。端末どうしで食い違ったら新しい方を正にする */
+  editedAt?: number;
 };
 
 /** 記録中の状態 */
@@ -38,6 +40,8 @@ export type Running = {
   dirty?: boolean;
   /** 記録中の予定を送ったカレンダー */
   calendarId?: string | null;
+  /** 名前・メモを最後に変えた時刻 */
+  editedAt?: number;
 };
 
 export type Coords = { lat: number; lon: number };
